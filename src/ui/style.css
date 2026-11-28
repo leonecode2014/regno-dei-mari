@@ -75,3 +75,9 @@ button:focus-visible{outline:3px solid #fff}
  #bottom button{min-width:0;padding:6px 9px;font-size:13px}
  #toasts{top:110px}
 }
+
+@media (max-width:640px){
+ #bottom{flex-wrap:nowrap;gap:6px}
+ #bottom button{flex:1 1 0;padding:6px 4px;font-size:18px;min-height:44px}
+ #bottom .lbl{display:none}
+}

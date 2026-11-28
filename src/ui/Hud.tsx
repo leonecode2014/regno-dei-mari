@@ -57,10 +57,10 @@ export function BottomBar() {
   const toggle = (m: any) => { stopPlacing(); if (ui.side === m) closeSide(); else openSide(m); };
   return (
     <div id="bottom">
-      <button onClick={() => toggle('build')}>🔨 Costruisci</button>
-      <button onClick={() => { Net.act('vil'); uiBump(); }}>👶 Abitante</button>
-      <button className="alt" onClick={() => toggle('people')}>👥 Abitanti</button>
-      <button className="alt" onClick={() => toggle('friends')}>🤝 Amici</button>
+      <button onClick={() => toggle('build')}>🔨<span className="lbl"> Costruisci</span></button>
+      <button onClick={() => { Net.act('vil'); uiBump(); }}>👶<span className="lbl"> Abitante</span></button>
+      <button className="alt" onClick={() => toggle('people')}>👥<span className="lbl"> Abitanti</span></button>
+      <button className="alt" onClick={() => toggle('friends')}>🤝<span className="lbl"> Amici</span></button>
       {!Net.MP && <button className="alt" onClick={() => { const s = E.speed === 1 ? 2 : E.speed === 2 ? 4 : 1; E.setSpeed(s); setSp(s); }}>▶ x{E.speed}</button>}
       <button className="alt" onClick={() => toggle('menu')} aria-label="Menu">☰</button>
     </div>
