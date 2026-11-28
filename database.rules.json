@@ -1,0 +1,33 @@
+{
+  "rules": {
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "worlds": {
+      "$wid": {
+        ".read": "auth != null && data.child('members').child(auth.uid).exists()",
+        "info": {
+          ".write": "auth != null && (!data.exists() ? newData.child('owner').val() === auth.uid : data.child('owner').val() === auth.uid)"
+        },
+        "invite": {
+          ".write": "auth != null && root.child('worlds').child($wid).child('info/owner').val() === auth.uid"
+        },
+        "members": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && !data.exists() && (newData.val() === root.child('worlds').child($wid).child('invite').val() || (newData.val() === 'owner' && root.child('worlds').child($wid).child('info/owner').val() === auth.uid))"
+          }
+        },
+        "log": {
+          ".indexOn": ["t"],
+          ".write": "auth != null && root.child('worlds').child($wid).child('members').child(auth.uid).exists()"
+        },
+        "$other": {
+          ".write": "auth != null && root.child('worlds').child($wid).child('members').child(auth.uid).exists()"
+        }
+      }
+    }
+  }
+}
