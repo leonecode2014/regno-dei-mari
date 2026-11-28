@@ -4,10 +4,12 @@ import { S,ents,raid,rebuild,resetEnts,happiness,offline,bById,fixSand,tLvl,newG
 import { N,RES,JOBS } from './data';
 import { execCmd,pRec } from './commands';
 import { emit,showToast,modal } from './bus';
+import { defaultFirebaseConfig } from './firebaseConfig';
 // ================= MULTIPLAYER (Firebase) =================
 let MP=false,isHost=false,UID='local',MYNAME='',WID=null,NET=null,curActor=null,joinT=0,hostInfo=null,online={},worldInfo=null,inviteCode='',inLobby=false,cmdSub=false,pruneN=0;
 const env=import.meta.env;
-const fbCfg={apiKey:env.VITE_FIREBASE_API_KEY,authDomain:env.VITE_FIREBASE_AUTH_DOMAIN,databaseURL:env.VITE_FIREBASE_DATABASE_URL,projectId:env.VITE_FIREBASE_PROJECT_ID,storageBucket:env.VITE_FIREBASE_STORAGE_BUCKET,messagingSenderId:env.VITE_FIREBASE_MESSAGING_SENDER_ID,appId:env.VITE_FIREBASE_APP_ID};
+const D0=defaultFirebaseConfig;
+const fbCfg={apiKey:env.VITE_FIREBASE_API_KEY||D0.apiKey,authDomain:env.VITE_FIREBASE_AUTH_DOMAIN||D0.authDomain,databaseURL:env.VITE_FIREBASE_DATABASE_URL||D0.databaseURL,projectId:env.VITE_FIREBASE_PROJECT_ID||D0.projectId,storageBucket:env.VITE_FIREBASE_STORAGE_BUCKET||D0.storageBucket,messagingSenderId:env.VITE_FIREBASE_MESSAGING_SENDER_ID||D0.messagingSenderId,appId:env.VITE_FIREBASE_APP_ID||D0.appId};
 const NETOK=!!window.__MOCKNET||!!(fbCfg.apiKey&&fbCfg.databaseURL);
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const clean=o=>JSON.parse(JSON.stringify(o));

@@ -45,7 +45,8 @@ I moduli `engine`, `net`, `art` e `pixi` arrivano dalla prima versione a file un
 2. **Authentication** → *Metodo di accesso* → abilita **Anonimo**.
 3. **Realtime Database** → *Crea database* (Europa, modalità bloccata) → scheda **Regole** → incolla il contenuto di `database.rules.json` e **Pubblica**.
 4. **⚙ Impostazioni progetto** → *Le tue app* → **</>** (app web) → copia i valori di `firebaseConfig`.
-5. In locale: copia `.env.example` in `.env.local` e compila i valori. Su Vercel: **Project → Settings → Environment Variables**, poi fai un nuovo deploy.
+5. La configurazione del progetto `regno-dei-mari` è già in `src/game/firebaseConfig.ts`. Per usare un altro progetto, imposta le variabili `VITE_FIREBASE_*` (in `.env.local`, oppure su Vercel in **Settings → Environment Variables**): hanno la precedenza.
+6. In **Authentication → Impostazioni → Domini autorizzati** aggiungi il dominio dove pubblichi il gioco (`regno-dei-mari.vercel.app` è già aggiunto).
 
 ### Come funziona
 
