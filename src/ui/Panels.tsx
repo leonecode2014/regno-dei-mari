@@ -7,6 +7,7 @@ import { ui, closeSide, startPlacing, uiBump, openMap } from './store';
 import { UNITS, UNIT_KEYS, armyCap, armyUsed } from '../game/land';
 import { Cost } from './Cost';
 import { repairCost } from '../game/commands';
+import { AccountBox } from './Account';
 import { modal, showToast } from '../game/bus';
 import { useUi } from './hooks';
 
@@ -212,7 +213,8 @@ function MenuPanel() {
         • Dal Palazzo liv. 2 arrivano i pirati: torri, palizzate e milizia sono la tua salvezza.
       </p>
       {Net.MP ? (
-        <><div className="row"><button className="alt" onClick={() => { location.href = location.pathname; }}>↩ Lista dei regni</button></div>
+        <><AccountBox compact />
+          <div className="row"><button className="alt" onClick={() => { location.href = location.pathname; }}>↩ Lista dei regni</button></div>
           <p style={{ fontSize: 13 }}>Il regno si salva da solo online per tutti i giocatori.</p></>
       ) : (
         <div className="row">
@@ -241,6 +243,7 @@ function FriendsPanel() {
   return (
     <>
       <h3>{info.worldInfo ? info.worldInfo.name : 'Il regno'}</h3>
+      <AccountBox compact />
       <h3 style={{ fontSize: 15, marginTop: 8 }}>Online ora ({on.length})</h3>
       {on.map(([u, o]) => (
         <div key={u} className="stat"><span>{info.hostInfo && info.hostInfo.uid === u ? '👑 ' : '🟢 '}{o.n || '?'}{u === Net.UID ? ' (tu)' : ''}</span>

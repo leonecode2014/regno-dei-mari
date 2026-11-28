@@ -85,3 +85,9 @@ Il progetto è già configurato (`vercel.json`). Collega il repository GitHub a 
 - Sprite disegnati a mano al posto dei disegni generati via codice
 - Musica ed effetti sonori, installazione come app sul telefono (PWA)
 - Tipi TypeScript completi nei moduli portati
+
+## Accesso con Google
+Si entra come ospite (account anonimo). Dalla lobby o dal Menu, "Accedi con Google" collega l'account Google
+allo stesso utente: i regni restano tuoi e li ritrovi su ogni dispositivo. Se quell'account Google era già stato
+usato altrove, il gioco passa a quell'account e porta con sé i regni dell'ospite.
+Richiede il provider Google attivo in Firebase → Authentication e il dominio del sito tra i "Domini autorizzati".

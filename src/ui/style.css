@@ -107,3 +107,10 @@ button:focus-visible{outline:3px solid #fff}
 .bigres{font-family:Cinzel,serif;font-weight:800;font-size:clamp(34px,7vw,58px);text-shadow:0 3px 0 rgba(0,0,0,.5)}
 .bigres.win{color:#ffd86b}.bigres.lose{color:#ff9a8a}
 .battleend .stars{font-size:38px;color:#e0a82e;text-shadow:0 2px 0 #7a4d14;letter-spacing:4px}
+
+/* ---------- Account ---------- */
+.account{display:flex;gap:10px;align-items:center;padding:8px 10px;margin:8px 0;border:2px solid #b89a62;border-radius:10px;background:rgba(255,255,255,.4);text-align:left;flex-wrap:wrap}
+.account img,.account .avatar{width:36px;height:36px;border-radius:50%;flex:none;border:2px solid #7a5428;object-fit:cover}
+.account .avatar{display:grid;place-items:center;background:#2f5fb0;color:#fff;font-weight:700}
+.account.guest{border-style:dashed}
+.gbtn{background:#fff;color:#3c4043;border:2px solid #dadce0;box-shadow:0 2px 0 #c0c4c8;white-space:nowrap}

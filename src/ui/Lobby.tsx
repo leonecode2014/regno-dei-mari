@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import * as Net from '../game/net';
 import * as E from '../game/engine';
+import { AccountBox } from './Account';
 import { useBus } from './hooks';
 
 /** Schermata iniziale multiplayer: nome, i tuoi regni, fondazione e ingresso su invito. */
@@ -18,7 +19,7 @@ export function Lobby() {
   useBus('entered', useCallback(() => setOpen(false), []));
   useEffect(() => {
     if (!open) return;
-    setName(Net.netInfo().MYNAME || '');
+    { const i = Net.authInfo() as any; setName(Net.netInfo().MYNAME || (i.name ? i.name.split(' ')[0] : '')); }
     Net.listMyWorlds().then(setWorlds).catch(() => setWorlds({}));
   }, [open]);
   if (!open) return null;
@@ -35,6 +36,7 @@ export function Lobby() {
       <div className="panel lobby" id="mbox">
         <h2>Regno dei Mari</h2>
         <p>Gioca con i tuoi amici: costruite insieme lo stesso impero.</p>
+        <AccountBox onChange={() => { const i = Net.authInfo() as any; if (!name.trim() && i.name) setName(i.name.split(' ')[0]); Net.listMyWorlds().then(setWorlds).catch(() => {}); }} />
         <label>Il tuo nome<input maxLength={18} value={name} placeholder="Es. Lorenzo" onChange={(e) => setName(e.target.value)} /></label>
         {inv.w && <div className="row"><button disabled={busy} onClick={() => go(() => Net.joinWorld(inv.w, inv.k))}>⚔ Entra nel regno su invito</button></div>}
         {Object.keys(worlds).length > 0 && <h3 style={{ marginTop: 12, fontSize: 16 }}>I tuoi regni</h3>}

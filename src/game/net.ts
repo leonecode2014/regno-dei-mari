@@ -23,7 +23,25 @@ async function makeFB(){
  return {uid:user.uid,set:(p,v)=>D.set(r(p),v),update:(p,v)=>D.update(r(p),v),push:(p,v)=>D.push(r(p),v),remove:p=>D.remove(r(p)),
   get:async p=>(await D.get(r(p))).val(),on:(p,cb)=>D.onValue(r(p),s=>cb(s.val())),
   onAdd:(p,cb,since)=>D.onChildAdded(since!=null?D.query(r(p),D.orderByChild('t'),D.startAt(since)):r(p),s=>cb(s.key,s.val())),
-  onDisc:p=>D.onDisconnect(r(p)).remove(),tx:(p,fn)=>D.runTransaction(r(p),fn),now:()=>Date.now()+off}}
+  onDisc:p=>D.onDisconnect(r(p)).remove(),tx:(p,fn)=>D.runTransaction(r(p),fn),now:()=>Date.now()+off,
+  authInfo:()=>{const u=auth.currentUser;if(!u)return {anon:true};const pd=u.providerData&&u.providerData[0]||{};return {anon:u.isAnonymous,name:u.displayName||pd.displayName||'',email:u.email||pd.email||'',photo:u.photoURL||pd.photoURL||''}},
+  google:async()=>{const prov=new Au.GoogleAuthProvider();prov.setCustomParameters({prompt:'select_account'});const u=auth.currentUser;
+   try{if(u&&u.isAnonymous){const res=await Au.linkWithPopup(u,prov);const pd=res.user.providerData[0]||{};if(!res.user.displayName&&pd.displayName)await Au.updateProfile(res.user,{displayName:pd.displayName,photoURL:pd.photoURL||null});return 'linked'}
+    await Au.signInWithPopup(auth,prov);return 'switched'}
+   catch(e){if(e&&(e.code==='auth/credential-already-in-use'||e.code==='auth/email-already-in-use')){const cred=Au.GoogleAuthProvider.credentialFromError(e);if(cred){const carry=await carryWorlds();await Au.signInWithCredential(auth,cred);await restoreWorlds(carry,auth.currentUser.uid);return 'switched'}}throw e}},
+  signOut:async()=>{await Au.signOut(auth)}}
+ // quando l'account Google esisteva già: porto i regni dell'ospite sul nuovo account (finché posso ancora leggere gli inviti)
+ async function carryWorlds(){const uid=auth.currentUser.uid;const my=(await D.get(r('users/'+uid+'/worlds'))).val()||{};const out=[];for(const w in my){try{const code=(await D.get(r(`worlds/${w}/invite`))).val();if(code)out.push([w,my[w],code])}catch(e){}}return out}
+ async function restoreWorlds(list,uid){for(const [w,name,code] of list){try{await D.set(r(`worlds/${w}/members/${uid}`),code)}catch(e){}try{await D.set(r(`users/${uid}/worlds/${w}`),name)}catch(e){}}}
+}
+const AUTH_ERR={'auth/popup-blocked':'Il browser ha bloccato la finestra di Google: consenti i popup per questo sito e riprova.','auth/unauthorized-domain':'Questo indirizzo non è autorizzato in Firebase (Authentication → Domini autorizzati).','auth/network-request-failed':'Connessione assente: riprova tra poco.','auth/operation-not-allowed':'L\'accesso con Google non è attivo nel progetto Firebase.'};
+const authInfo=()=>NET&&NET.authInfo?NET.authInfo():{anon:true};
+/** Collega l'account Google. Se era già usato altrove, cambia account (e ricarica la pagina per ripartire pulito). */
+async function googleSignIn(){if(!NET||!NET.google)throw new Error('Accesso Google non disponibile in questa versione');
+ try{const how=await NET.google();const i=authInfo();if(i.name&&(!MYNAME||MYNAME==='Tu')){MYNAME=i.name.split(' ')[0];lsSet('rdm_name',MYNAME);NET.set('users/'+UID+'/name',MYNAME)}
+  if(how==='switched'){setTimeout(()=>location.reload(),600)}return how}
+ catch(e){if(e&&e.code==='auth/popup-closed-by-user'||e&&e.code==='auth/cancelled-popup-request')return 'cancelled';throw new Error(AUTH_ERR[e&&e.code]||(e&&e.message)||String(e))}}
+async function googleSignOut(){if(NET&&NET.signOut){await NET.signOut();lsSet('rdm_name','');location.href=location.pathname}}
 
 
 function act(type,a={}){const who={uid:UID,name:MYNAME||'Tu'};
@@ -118,4 +136,4 @@ let netReady=false;const isNetReady=()=>netReady;
 async function initNet(){NET=window.__MOCKNET||await makeFB();UID=NET.uid;MYNAME=lsGet('rdm_name')||'';netReady=true;emit('lobby');return true}
 function netTick(dt){if(!MP||!isHost)return;uT-=dt;outT-=dt;if(uT<=0){uT=.6;syncUnits()}if(outT<=0){outT=1;syncOut(false)}}
 const netInfo=()=>({MP,isHost,UID,WID,online,hostInfo,worldInfo,MYNAME,NETOK});
-export { isNetReady,MP,isHost,UID,MYNAME,WID,NETOK,inLobby,online,hostInfo,worldInfo,act,toast,announce,bcast,initNet,netTick,guestUpdate,listMyWorlds,setName,inviteFromUrl,createWorld,joinWorld,enterWorld,inviteLink,setInLobby,netInfo,lsGet,lsSet };
+export { authInfo,googleSignIn,googleSignOut,isNetReady,MP,isHost,UID,MYNAME,WID,NETOK,inLobby,online,hostInfo,worldInfo,act,toast,announce,bcast,initNet,netTick,guestUpdate,listMyWorlds,setName,inviteFromUrl,createWorld,joinWorld,enterWorld,inviteLink,setInLobby,netInfo,lsGet,lsSet };
