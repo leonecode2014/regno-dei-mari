@@ -6,6 +6,7 @@ import * as E from './game/engine';
 import * as Net from './game/net';
 import { on, modal, showToast } from './game/bus';
 import { uiBump } from './ui/store';
+import * as Land from './game/land';
 
 const INTRO = `<h2>Regno dei Mari</h2><p>Mio Signore, siamo naufragati su quest'isola con poche provviste e tre fedeli sudditi.</p><p>Raccogli legna, costruisci case e campi, allarga l'isola con le assi e fai del nostro villaggio il più grande impero del mare.</p><p><small>Segui gli obiettivi in alto a sinistra.</small></p>`;
 
@@ -38,6 +39,6 @@ async function boot() {
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
-  (window as any).__game = { get S() { return E.S; }, raid: () => E.raid, ents: () => E.ents, update: E.update, place: E.place, startUpgrade: E.startUpgrade, complete: E.complete, act: Net.act, get mp() { const i = Net.netInfo(); return { MP: i.MP, isHost: i.isHost, UID: i.UID, WID: i.WID, online: i.online }; } };
+  (window as any).__game = { get S() { return E.S; }, raid: () => E.raid, ents: () => E.ents, update: E.update, place: E.place, startUpgrade: E.startUpgrade, complete: E.complete, act: Net.act, land: Land, get mp() { const i = Net.netInfo(); return { MP: i.MP, isHost: i.isHost, UID: i.UID, WID: i.WID, online: i.online }; } };
 }
 boot();

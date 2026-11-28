@@ -4,6 +4,7 @@ import { S,bById,place,startUpgrade,speedCost,canPay,pay,maxHp,repath,addRes,rel
 import { BD,EXPED,RN } from './data';
 import { fmtT } from './util';
 import { toast,bcast,MP,UID } from './net';
+import { trainArmy,launchAttack,makePeace } from './land';
 // ---- comandi: chiunque agisce, l'host esegue ----
 export function pRec(uid,name){S.players=S.players||{};const p=S.players[uid]=S.players[uid]||{n:name||'?',b:0,h:0,g:0};if(name)p.n=name;return p}
 export function repairCost(b){const d=BD[b.t],c=d.cost||{legna:200},o={};for(const r in c)o[r]=Math.ceil(c[r]*.3*b.lv);return o}
@@ -25,6 +26,9 @@ export function execCmd(type,a,who){const b=a&&a.bid?bById(a.bid):null;
  case 'setjob':{const v=S.vil.find(x=>x.id===a.vid);if(!v)return;v.job=a.j;v.st='idle';v.path=[];v.work=0;if(S.auto){S.auto=false;toast('Assegnazione automatica disattivata')}return}
  case 'auto':S.auto=!!a.v;return;
  case 'help':if(b&&b.build>0&&!b.dmg){b.help=b.help||{};if(b.help[who.uid]){toast('Hai già aiutato questo cantiere','bad');return}b.help[who.uid]=1;const cut=b.build*.25;b.build=Math.max(.5,b.build-cut);pRec(who.uid,who.name).h++;bcast(`🤝 ${who.name} aiuta il cantiere: ${BD[b.t].n} (−${fmtT(cut)})`,'good')}return;
+ case 'army':trainArmy(a.u,Math.max(1,Math.min(20,a.n|0)));return;
+ case 'attack':if(launchAttack(a.prov,a.units||{},a.mode==='saccheggio'?'saccheggio':'conquista',who.name)&&MP&&who.uid!==UID)bcast(`⚔️ ${who.name} guida l'esercito all'attacco!`);return;
+ case 'peace':makePeace(a.civ);return;
  case 'gift':{S.gift=S.gift||{};const nx=S.gift[who.uid]||0;if(S.t<nx){toast('Il prossimo dono sarà pronto tra '+fmtT(nx-S.t),'bad');return}S.gift[who.uid]=S.t+600;const g={legna:60,cibo:60,oro:15};for(const r in g)addRes(r,g[r]);pRec(who.uid,who.name).g++;bcast(`🎁 ${who.name} porta provviste al regno: +60 🪵 +60 🍞 +15 🪙`,'good');return}
  }}
 

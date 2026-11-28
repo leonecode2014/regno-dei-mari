@@ -235,7 +235,9 @@ const LOOK={
  pescatore:{b:'#3e5470',h:'#3a3a3a',hat:'felt',hc:'#2a3a4a'},segantino:{b:'#6b4a2b',hat:'coif',hc:'#e8e0cc',apron:'#8a6a4a'},minatore:{b:'#4a4a48',h:'#2a2a2a',hat:'hood',hc:'#3a3a38',lamp:1},
  mercante:{b:'#5a2a5a',h:'#2a2a3a',hat:'bycocket',hc:'#7a1f2a',long:1},oste:{b:'#8a5a2b',hat:'coif',hc:'#f4efe4',apron:'#efe6d2'},prete:{b:'#2a2a2e',robe:1,hat:'tonsure',rope:1},
  pirata:{b:'#e8e0cc',stripe:'#7a1f1f',h:'#3a2a1a',hat:'bandana',hc:'#b8302a',beard:1,sash:'#b8302a'},milizia:{b:'#2f5fb0',surcoat:1,h:'#4a4038',hat:'kettle',hc:'#a8aeb6',beard:0},
- arciere:{b:'#3f6a3a',hat:'hood',hc:'#2f5a2a'},capomastro:{b:'#a07a3a',hat:'felt',hc:'#6b4423',apron:'#8a6a4a'},
+ arciere:{b:'#3f6a3a',hat:'hood',hc:'#2f5a2a'},
+ nord:{b:'#5d6f80',h:'#4a3a2a',hat:'nordic',hc:'#9aa3ab',beard:1,sash:'#8a2a22'},steppa:{b:'#8a5a2a',h:'#3a2a1a',hat:'fur',hc:'#6a4424',sash:'#3f6a3a'},
+ oriente:{b:'#7a3f8f',h:'#3a2a3a',hat:'conical',hc:'#c9b26a',surcoatC:'#e8d8a0'},deserto:{b:'#efe4c8',h:'#6a4a2a',hat:'turban',hc:'#f4efe4',sash:'#b8302a',beard:1},capomastro:{b:'#a07a3a',hat:'felt',hc:'#6b4423',apron:'#8a6a4a'},
 };
 const HAIR=['#2a1a10','#4a2c14','#6b4423','#8a5a2a','#b8862e','#3a2a1e','#9a3a1a','#d8c8a8'],SKIN=['#f1c8a2','#e4b38a','#d4a074','#eec0a0','#c48a5e','#a8704a'];
 function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
@@ -244,7 +246,7 @@ function limb(x0,y0,x1,y1,w,col){ctx.lineCap='round';ctx.strokeStyle=PO;ctx.line
 function person(sx,sy,L,o={}){
  const sd=o.seed||0,ph=o.ph||0,mv=o.moving?1:0,work=!!o.tool&&o.work;
  const st=Math.sin(ph)*mv,bob=mv?Math.abs(Math.cos(ph))*.7:0;
- const fem=!!o.female&&!L.robe&&!['milizia','pirata','arciere','capomastro'].includes(o.role);
+ const fem=!!o.female&&!L.robe&&!['milizia','pirata','arciere','capomastro','soldato'].includes(o.role);
  let tun=L.var?PALT[sd%PALT.length]:shade(L.b,(hash(sd,3)-.5)*.22);if(fem&&L.var)tun=PALT[(sd*3+1)%PALT.length];
  const hose=L.h||shade(PALT[(sd+4)%PALT.length],-.25),skin=o.skin||SKIN[0],hair=o.hair||HAIR[0];
  ctx.save();ctx.translate(sx,sy);
@@ -263,6 +265,7 @@ function person(sx,sy,L,o={}){
  const hemY=(fem||L.robe)?-.8:L.long?-4:-8.4,hw=(fem||L.robe)?4.6:L.long?4.2:3.9,swy=(fem||L.robe)?st*.8:0;
  ctx.moveTo(-3.1,-19.6);ctx.quadraticCurveTo(0,-20.6,3.1,-19.6);ctx.quadraticCurveTo(3.6,-16,2.7,-13);ctx.quadraticCurveTo(hw*.8,-9,hw+swy,hemY);ctx.quadraticCurveTo(0,hemY+.9,-hw+swy,hemY);ctx.quadraticCurveTo(-hw*.8,-9,-2.7,-13);ctx.quadraticCurveTo(-3.6,-16,-3.1,-19.6);ctx.closePath();ctx.fill();ctx.stroke();
  if(L.stripe){ctx.save();ctx.clip();ctx.strokeStyle=L.stripe;ctx.lineWidth=1;for(let y=-19;y<-8;y+=2.2){ctx.beginPath();ctx.moveTo(-5,y);ctx.lineTo(5,y);ctx.stroke()}ctx.restore()}
+ if(L.surcoatC){ctx.fillStyle=L.surcoatC;ctx.fillRect(-1,-19,2,10)}
  if(L.surcoat){ctx.fillStyle='#f0e8d4';ctx.beginPath();ctx.moveTo(-2.6,-18.5);ctx.lineTo(2.6,-18.5);ctx.lineTo(3.2,-9);ctx.lineTo(-3.2,-9);ctx.closePath();ctx.fill();ctx.fillStyle=C.bl;ctx.fillRect(-.7,-17.5,1.4,7);ctx.fillRect(-2.2,-15.2,4.4,1.4)}
  if(L.apron){ctx.fillStyle=L.apron;ctx.beginPath();ctx.moveTo(-2.4,-14.5);ctx.lineTo(2.4,-14.5);ctx.lineTo(2.9,hemY+1.5);ctx.lineTo(-2.9,hemY+1.5);ctx.closePath();ctx.fill()}
  if(fem&&!L.apron&&sd%2){ctx.fillStyle='#efe6d2';ctx.beginPath();ctx.moveTo(-2.2,-13);ctx.lineTo(2.2,-13);ctx.lineTo(3,-3);ctx.lineTo(-3,-3);ctx.closePath();ctx.fill()}
@@ -298,6 +301,10 @@ function hat(L,fem,sd){const t=(fem&&!['straw','hood'].includes(L.hat))?'veil':L
  if(t==='felt'){ctx.beginPath();ctx.ellipse(.3,-25.4,3.8,1.1,-.08,0,7);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-2.3,-25.6);ctx.quadraticCurveTo(-1.6,-28.6,.6,-28.4);ctx.quadraticCurveTo(2.6,-28,2.5,-25.6);ctx.fill();ctx.stroke();if(L.lamp){ctx.fillStyle='#ffe27a';ctx.beginPath();ctx.arc(2.4,-27,.9,0,7);ctx.fill()}}
  if(t==='bycocket'){ctx.beginPath();ctx.moveTo(-3.5,-25);ctx.lineTo(4.8,-26.6);ctx.lineTo(1.8,-25);ctx.quadraticCurveTo(1.5,-29,-1,-28.6);ctx.quadraticCurveTo(-2.8,-28,-3.5,-25);ctx.fill();ctx.stroke();ctx.strokeStyle='#e8d8a0';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(-1.6,-27.8);ctx.quadraticCurveTo(-4.6,-31,-5.4,-28);ctx.stroke()}
  if(t==='bandana'){ctx.beginPath();ctx.moveTo(2.3,-25.3);ctx.quadraticCurveTo(.2,-27.5,-2.5,-25.8);ctx.quadraticCurveTo(-3.2,-24,-2.6,-23);ctx.lineTo(2.6,-24.4);ctx.closePath();ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-2.4,-24.6);ctx.lineTo(-5,-22.6);ctx.lineTo(-4,-22);ctx.closePath();ctx.fill()}
+ if(t==='nordic'){ctx.beginPath();ctx.moveTo(-2.7,-25);ctx.quadraticCurveTo(-2.6,-29,.2,-29.2);ctx.quadraticCurveTo(3,-29,3,-25);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle=shade(c,-.3);ctx.fillRect(1.6,-25.4,1,3.6);ctx.fillRect(-2.7,-25.6,5.7,1)}
+ if(t==='fur'){ctx.beginPath();ctx.moveTo(-2.6,-25);ctx.quadraticCurveTo(-1.6,-30,.6,-29.6);ctx.quadraticCurveTo(2.8,-29,2.7,-25);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle=shade(c,-.25);ctx.beginPath();ctx.ellipse(.2,-25,3.6,1.5,0,0,7);ctx.fill();ctx.strokeStyle='rgba(255,230,180,.35)';ctx.lineWidth=.5;for(let i=-3;i<=3;i++){ctx.beginPath();ctx.moveTo(i,-25.6);ctx.lineTo(i+.4,-24.2);ctx.stroke()}}
+ if(t==='conical'){ctx.beginPath();ctx.moveTo(-2.8,-24.8);ctx.lineTo(.4,-31);ctx.lineTo(3.1,-24.8);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.moveTo(-1.6,-25);ctx.lineTo(.2,-29.6);ctx.lineTo(-.2,-25);ctx.fill();ctx.fillStyle=shade(c,-.3);ctx.fillRect(-2.8,-25.4,5.9,1)}
+ if(t==='turban'){for(let i=0;i<3;i++){ctx.fillStyle=i%2?shade(c,-.12):c;ctx.beginPath();ctx.ellipse(.2,-25.6-i*1.4,3.4-i*.5,1.5,i%2?.15:-.15,0,7);ctx.fill();ctx.stroke()}ctx.fillStyle='#b8302a';ctx.beginPath();ctx.arc(.2,-29.6,.9,0,7);ctx.fill()}
  if(t==='kettle'){ctx.beginPath();ctx.ellipse(.2,-25.2,4.8,1.3,0,0,7);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-2.5,-25.3);ctx.quadraticCurveTo(-2.4,-28.8,.2,-28.8);ctx.quadraticCurveTo(2.8,-28.8,2.9,-25.3);ctx.fill();ctx.stroke();ctx.fillStyle='rgba(255,255,255,.45)';ctx.beginPath();ctx.ellipse(-.6,-27.4,1,.6,0,0,7);ctx.fill()}}
 function toolDraw(t,hx,hy,ang){ctx.save();ctx.translate(hx,hy);ctx.rotate(-ang+Math.PI);ctx.lineCap='round';
  if(t==='axe'||t==='pick'||t==='hammer'){ctx.strokeStyle='#6b4423';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(0,2);ctx.lineTo(0,-8);ctx.stroke();ctx.fillStyle='#c4c9cf';ctx.strokeStyle='#3a3a3a';ctx.lineWidth=.5;
@@ -399,3 +406,30 @@ function waterCanvas(){const s=256,c=mk(s,s),g=c.getContext('2d');g.fillStyle='#
  g.strokeStyle='rgba(190,230,250,.18)';g.lineWidth=1.2;for(let i=0;i<40;i++){const x=sr()*s,y=sr()*s,l=8+sr()*14;for(const ox of [-s,0,s])for(const oy of [-s,0,s]){g.beginPath();g.moveTo(x+ox-l,y+oy);g.quadraticCurveTo(x+ox,y+oy-2,x+ox+l,y+oy);g.stroke()}}
  return c}
 export { frame,personTex,flagTex,shipTex,fireTex,firePit,sawTex,signTex,lanternTex,glowTex,puffTex,markTex,rubbleTex,scaffoldTex,plankStubTex,plankBoardTex,gullTex,cloudTex,sparkTex,waterCanvas,setEvict,setLit,sr,SKIN };
+
+// ---------- soldati della Terraferma: fanti, arcieri, picchieri, cavalieri, catapulte ----------
+const TAU2=Math.PI*2;
+function horse(ph,col,blanket){const g=Math.sin(ph)*3,g2=Math.sin(ph+Math.PI)*3;ctx.strokeStyle=PO;ctx.lineWidth=.8;
+ ctx.fillStyle='rgba(20,30,10,.3)';ctx.beginPath();ctx.ellipse(1,0,13,2.6,0,0,7);ctx.fill();
+ const leg=(x,dx)=>{limb(x,-9,x+dx,-.6,2.1,shade(col,-.2))};leg(-7,g);leg(-4,g2);leg(6,g2);leg(9,g);
+ ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(1,-12,11,5.2,0,0,7);ctx.fill();ctx.stroke();
+ ctx.beginPath();ctx.moveTo(8,-14);ctx.quadraticCurveTo(12,-22,14,-24);ctx.lineTo(18,-21.5);ctx.quadraticCurveTo(17,-19,15,-18.5);ctx.quadraticCurveTo(13,-15,11,-10);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.fillStyle=shade(col,-.45);ctx.beginPath();ctx.moveTo(9,-16);ctx.quadraticCurveTo(12,-24,14,-25);ctx.lineTo(13,-22);ctx.closePath();ctx.fill();
+ ctx.beginPath();ctx.moveTo(-10,-13);ctx.quadraticCurveTo(-15,-12+g*.3,-14,-5);ctx.lineWidth=2;ctx.strokeStyle=shade(col,-.45);ctx.stroke();
+ ctx.fillStyle=blanket;ctx.beginPath();ctx.moveTo(-4,-17);ctx.lineTo(5,-17);ctx.lineTo(6,-9);ctx.lineTo(-5,-9);ctx.closePath();ctx.fill();ctx.fillStyle='#e8b730';ctx.fillRect(-5,-10,11,1);
+ ctx.fillStyle='#111';ctx.beginPath();ctx.arc(15.6,-22.2,.6,0,7);ctx.fill()}
+function catapult(k,team){const arm=-1.2+k*.25;ctx.strokeStyle=PO;ctx.lineWidth=.8;ctx.fillStyle='rgba(20,30,10,.3)';ctx.beginPath();ctx.ellipse(0,0,15,3,0,0,7);ctx.fill();
+ ctx.fillStyle='#7a4a24';ctx.fillRect(-13,-7,26,4);ctx.strokeRect(-13,-7,26,4);
+ for(const x of [-9,9]){ctx.fillStyle='#5a3a1e';ctx.beginPath();ctx.arc(x,-2.5,3.4,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#a87a48';ctx.beginPath();ctx.arc(x,-2.5,1,0,7);ctx.fill()}
+ limb(-4,-7,0,-17,1.8,'#6b4423');limb(4,-7,0,-17,1.8,'#6b4423');
+ ctx.save();ctx.translate(0,-15);ctx.rotate(arm);limb(0,0,-16,0,1.6,'#8a5a32');ctx.fillStyle='#5a3a1e';ctx.beginPath();ctx.arc(-16,-1,2.4,0,7);ctx.fill();if(k<4){ctx.fillStyle='#8d8d86';ctx.beginPath();ctx.arc(-16,-2.6,1.8,0,7);ctx.fill()}ctx.restore();
+ ctx.fillStyle=team;ctx.fillRect(10,-12,4,3)}
+/** Texture di un soldato: look (es. 'milizia', 'nord'), tipo di unità, fase dell'animazione. */
+function soldierTex(look,unit,o){o={...o,seed:Math.abs(Math.floor(o.seed||0))};const L=LOOK[look]||LOOK.milizia;const mv=!!o.moving,wk=!!o.work;let f=0;
+ if(unit==='catapulte'){f=wk?Math.floor(((o.ph||0)%TAU2+TAU2)%TAU2/TAU2*6):5;return frame(`cat|${o.team}|${f}`,40,34,20,28,()=>catapult(f,o.team))}
+ if(wk||mv){const per=wk&&unit!=='cavalieri'?TAU2/1.35:TAU2;f=Math.floor((((o.ph||0)%per)+per)%per/per*8);}
+ const tool=unit==='arcieri'?'bow':unit==='picchieri'?'spear':unit==='cavalieri'?'spear':'sword';
+ const ph=f/8*(wk&&unit!=='cavalieri'?TAU2/1.35:TAU2);const key=`s|${look}|${unit}|${o.seed%4}|${wk?1:0}|${mv?1:0}|${f}`;
+ if(unit==='cavalieri')return frame(key,48,66,20,56,()=>{horse(mv?ph:0,['#6b4423','#3a2a1e','#9a7048','#d8d0c0'][o.seed%4],o.team);ctx.save();ctx.translate(0,-11);person(0,0,L,{seed:o.seed,ph,moving:false,work:wk,tool,role:'soldato',hair:HAIR[o.seed%HAIR.length],skin:SKIN[o.seed%SKIN.length]});ctx.restore()});
+ return frame(key,44,62,22,54,()=>person(0,0,L,{seed:o.seed,ph,moving:mv,work:wk,tool,role:'soldato',hair:HAIR[o.seed%HAIR.length],skin:SKIN[o.seed%SKIN.length]}))}
+export { soldierTex };

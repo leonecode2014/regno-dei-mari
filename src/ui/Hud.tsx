@@ -3,7 +3,7 @@ import { RES, RN, RI, RC, AGES, BUILDERS } from '../game/data';
 import { fmt, esc } from '../game/util';
 import * as E from '../game/engine';
 import * as Net from '../game/net';
-import { ui, openSide, closeSide, stopPlacing, uiBump } from './store';
+import { ui, openSide, closeSide, stopPlacing, uiBump, openMap } from './store';
 import { useUi, useBus } from './hooks';
 import type { Toast, ModalData } from '../game/bus';
 import { takePendingModals } from '../game/bus';
@@ -34,8 +34,8 @@ export function TopBar() {
 
 export function RaidBar() {
   useUi();
-  const r = E.raid;
-  const txt = r.warn > 0 && !r.active ? `⚔ Pirati in arrivo: ${Math.ceil(r.warn)}s` : r.active ? `⚔ Battaglia! Pirati rimasti: ${E.ents.pir.length}` : '';
+  const r = E.raid as any;
+  const txt = r.warn > 0 && !r.active ? `⚔ Pirati in arrivo: ${Math.ceil(r.warn)}s` : r.active ? `⚔ Battaglia! ${r.who && r.who !== 'pirati' ? 'Invasori' : 'Pirati'} rimasti: ${E.ents.pir.length}` : '';
   return txt ? <div id="raidbar" className="on">{txt}</div> : null;
 }
 
@@ -61,6 +61,7 @@ export function BottomBar() {
       <button onClick={() => { Net.act('vil'); uiBump(); }}>👶<span className="lbl"> Abitante</span></button>
       <button className="alt" onClick={() => toggle('people')}>👥<span className="lbl"> Abitanti</span></button>
       <button className="alt" onClick={() => toggle('friends')}>🤝<span className="lbl"> Amici</span></button>
+      {E.S && E.S.flags && E.S.flags.terraferma && <button onClick={() => { stopPlacing(); openMap(); }}>🗺️<span className="lbl"> Mappa</span></button>}
       {!Net.MP && <button className="alt" onClick={() => { const s = E.speed === 1 ? 2 : E.speed === 2 ? 4 : 1; E.setSpeed(s); setSp(s); }}>▶ x{E.speed}</button>}
       <button className="alt" onClick={() => toggle('menu')} aria-label="Menu">☰</button>
     </div>

@@ -37,7 +37,7 @@ function sendLog(o){NET.push(`worlds/${WID}/log`,clean({...o,t:NET.now(),from:UI
 function onLog(v){if(!v||v.from===UID||(v.to&&v.to!==UID))return;if(v.md)modal(v.md);else if(v.m)showToast(v.m,v.ty||'')}
 
 // ---- codifica dello stato ----
-const CK=['v','t','idc','res','nextRaid','raids','nextEvent','quest','festa','flags','stats','auto','growT','saved','happy','players','gift'];
+const CK=['v','t','idc','res','nextRaid','raids','nextEvent','quest','festa','flags','stats','auto','growT','saved','happy','players','gift','land','army','armyQ','camp','reports'];
 const JK=Object.keys(JOBS),STK=['idle','wander','toNode','gather','toDrop','toWork','toWorkBack','atWork','hide'];
 const r1=x=>Math.round((x||0)*10)/10;
 function encCore(){const o={};for(const k of CK)o[k]=S[k];o.res={};for(const r of RES)o.res[r]=r1(S.res[r]);o.saved=S.saved=Date.now();return clean(o)}
@@ -45,8 +45,8 @@ function encB(b){return clean({id:b.id,t:b.t,x:b.x,y:b.y,lv:b.lv,hp:Math.round(b
 const arr=x=>x?Object.values(x):[];
 function decB(o){return {...o,up:!!o.up,dmg:!!o.dmg,q:arr(o.q),vq:arr(o.vq),ship:o.ship||null,help:o.help||null,cd:0,stock:o.stock||0,worker:o.worker||0}}
 const encV=v=>[v.id,Math.round(v.x*100),Math.round(v.y*100),JK.indexOf(v.job),STK.indexOf(v.st),RES.indexOf(v.carry.t),v.carry.n||0,(v.inside?1:0)|(v.hidden?2:0)|(v.f?4:0),v.work||0,v.name];
-function encUnits(){return clean({v:S.vil.map(encV),m:S.mil.map(m=>[m.id,Math.round(m.x*100),Math.round(m.y*100),Math.round(m.hp),m.max,m.home,m.dmg]),p:ents.pir.map(p=>[p.id,Math.round(p.x*100),Math.round(p.y*100),Math.round(p.hp),p.max,p.dmg]),
- r:{a:raid.active?1:0,w:r1(raid.warn),b:raid.boat||null,t:r1(raid.t),k:raid.killed||0,d:raid.destroyed||0,tot:raid.total||0,l:raid.lost||{}}})}
+function encUnits(){return clean({v:S.vil.map(encV),m:S.mil.map(m=>[m.id,Math.round(m.x*100),Math.round(m.y*100),Math.round(m.hp),m.max,m.home,m.dmg]),p:ents.pir.map(p=>[p.id,Math.round(p.x*100),Math.round(p.y*100),Math.round(p.hp),p.max,p.dmg,p.look||'pirata']),
+ r:{who:raid.who||'pirati',a:raid.active?1:0,w:r1(raid.warn),b:raid.boat||null,t:r1(raid.t),k:raid.killed||0,d:raid.destroyed||0,tot:raid.total||0,l:raid.lost||{}}})}
 function fullState(){const nodes={};for(const n of S.nodes)nodes['n'+n.id]=[n.t,n.x,n.y,Math.round(n.amt)];const b={};for(const x of S.b)b['b'+x.id]=encB(x);
  return {core:encCore(),map:{tiles:S.tiles.join(''),trf:S.trf.map(v=>v|0)},nodes,b,u:encUnits()}}
 let lastOut={b:{},n:{},map:''},uT=0,outT=0,outN=0;
@@ -60,15 +60,15 @@ function syncOut(full){if(!MP||!isHost)return;if(++outN%10===0)full=true;const u
  NET.update(`worlds/${WID}`,up)}
 function syncUnits(){if(MP&&isHost)NET.set(`worlds/${WID}/s/u`,encUnits())}
 function applyPart(part,v){
- if(part==='core'){const q=S.quest;for(const k of CK)if(v[k]!==undefined)S[k]=v[k];S.flags=S.flags||{};S.players=S.players||{};S.gift=S.gift||{};S.stats=Object.assign({plat:0,exped:0,raidsWon:0,born:0},S.stats||{});if(q!==S.quest)emit('quest');return}
+ if(part==='core'){const q=S.quest;for(const k of CK)if(v[k]!==undefined)S[k]=v[k];S.flags=S.flags||{};S.players=S.players||{};S.gift=S.gift||{};S.stats=Object.assign({plat:0,exped:0,raidsWon:0,born:0},S.stats||{});S.armyQ=arr(S.armyQ);S.camp=arr(S.camp).map(c=>({...c,units:Object.assign({fanti:0,arcieri:0,picchieri:0,cavalieri:0,catapulte:0},c.units||{})}));S.reports=arr(S.reports).map(r=>({...r,rounds:arr(r.rounds)}));if(S.land)S.land.prov=arr(S.land.prov);if(q!==S.quest)emit('quest');return}
  if(part==='map'){S.tiles=String(v.tiles).split('').map(Number);S.trf=arr(v.trf).map(x=>x||0);while(S.trf.length<N*N)S.trf.push(0);fixSand();rebuild();return}
  if(part==='nodes'){S.nodes=Object.entries(v||{}).map(([k,a])=>({id:+k.slice(1),t:a[0],x:a[1],y:a[2],amt:a[3]}));rebuild();return}
  if(part==='b'){S.b=arr(v).map(decB).sort((a,b)=>a.id-b.id);rebuild();emit('changed');return}
  if(part==='u'){const mk2=(list,old,fn)=>{const m=new Map(old.map(o=>[o.id,o]));return arr(list).map(a=>{let o=m.get(a[0]);const tx=a[1]/100,ty=a[2]/100;if(!o)o={id:a[0],x:tx,y:ty,path:[],ph:Math.random()*6,dir:1,tg:0,tm:0,cd:0,rp:0,line:'',carry:{t:null,n:0}};o.tx=tx;o.ty=ty;fn(o,a);return o})};
   S.vil=mk2(v.v,S.vil,(o,a)=>{o.job=JK[a[3]]||'libero';o.st=STK[a[4]]||'idle';o.carry={t:RES[a[5]]||null,n:a[6]||0};o.inside=!!(a[7]&1);o.hidden=!!(a[7]&2);o.f=!!(a[7]&4);o.work=a[8]||0;o.name=a[9]||''});
   S.mil=mk2(v.m,S.mil,(o,a)=>{o.hp=a[3];o.max=a[4];o.home=a[5];o.dmg=a[6]});
-  ents.pir=mk2(v.p,ents.pir,(o,a)=>{o.hp=a[3];o.max=a[4];o.dmg=a[5]});
-  const r=v.r||{};raid.active=!!r.a;raid.warn=r.w||0;raid.boat=r.b||null;raid.t=r.t||0;raid.killed=r.k||0;raid.destroyed=r.d||0;raid.total=r.tot||0;raid.lost=r.l||{};}}
+  ents.pir=mk2(v.p,ents.pir,(o,a)=>{o.hp=a[3];o.max=a[4];o.dmg=a[5];o.look=a[6]||'pirata'});
+  const r=v.r||{};raid.who=r.who||'pirati';raid.active=!!r.a;raid.warn=r.w||0;raid.boat=r.b||null;raid.t=r.t||0;raid.killed=r.k||0;raid.destroyed=r.d||0;raid.total=r.tot||0;raid.lost=r.l||{};}}
 function applyFull(st){for(const p of ['core','map','nodes','b','u'])if(st[p]!=null)applyPart(p,st[p]);else if(p==='nodes'||p==='b'||p==='u')applyPart(p,{})}
 function guestUpdate(dt){
  S.t+=dt;if(raid.warn>0&&!raid.active)raid.warn=Math.max(0,raid.warn-dt);

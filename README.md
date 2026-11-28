@@ -55,6 +55,25 @@ I moduli `engine`, `net`, `art` e `pixi` arrivano dalla prima versione a file un
 - Le azioni degli altri giocatori arrivano al custode come comandi (`worlds/{id}/cmds`), che li esegue.
 - Funzioni cooperative: **🤝 Aiuta** (−25% sul tempo di un cantiere) e **🎁 Porta provviste** (ogni 10 minuti).
 
+## La Terraferma
+
+Per scoprirla serve un Porto e il Palazzo al livello 3: si parte con la spedizione «Rotta verso l'ignoto», che la trova al massimo al terzo tentativo. Da lì si apre la **🗺️ Mappa**, con quattro civiltà rivali e 16 province da conquistare.
+
+| Civiltà | Stile | Bonus quando la sottometti |
+|---|---|---|
+| Regno del Nord | fanti feroci | +20% legna |
+| Orda delle Steppe | cavalieri e arcieri | +20% cibo |
+| Impero d'Oriente | picchieri e mura possenti | +20% pietra |
+| Sultanato del Deserto | cavalleria leggera, molto oro | +20% oro |
+
+- **Esercito** (in Caserma): fanti, arcieri, picchieri, cavalieri e catapulte, con un sistema a sasso-carta-forbice. Gli arcieri battono i fanti, i fanti battono i picchieri, i picchieri battono i cavalieri, i cavalieri battono arcieri e catapulte. Le catapulte abbattono le mura.
+- **Attacco**: scegli i soldati, che partono sulle navi del Porto, e se vuoi **conquistare** (la provincia diventa tua e paga tributi ogni 2 minuti) o **saccheggiare** (bottino doppio, ma la civiltà si arrabbia di più). Il pannello mostra una previsione della battaglia.
+- **Capitali**: si possono attaccare solo dopo aver preso le altre tre province della stessa civiltà. Conquistare la capitale sottomette l'intera civiltà.
+- **Battaglie**: si risolvono round per round in modo deterministico e si possono rivedere animate dalla scheda *Campagne*.
+- **Contrattacchi**: le civiltà arrabbiate mandano le loro navi contro la tua isola, al posto dei pirati. Con un tributo d'oro compri 15 minuti di pace.
+
+Il codice è in `src/game/land.ts` (regole e battaglie), `src/ui/MapOverlay.tsx` (mappa) e `src/ui/BattleViewer.tsx` (replica della battaglia).
+
 ## Pubblicazione su Vercel
 
 Il progetto è già configurato (`vercel.json`). Collega il repository GitHub a Vercel: ogni `git push` sul ramo `main` pubblica il gioco da solo. Le variabili `VITE_FIREBASE_*` vanno impostate nel progetto Vercel.

@@ -4,6 +4,7 @@ import { N,TW,TH,T,RES,RN,RI,RC,TH_NAMES,AGES,TH_UP,TH_STORE,BUILDERS,SAVE_KEY,V
 import { rnd,clamp,pick,fmt,fmtT,esc,D4,D8,shade } from './util';
 import { toast,announce,MP,inLobby } from './net';
 import { emit } from './bus';
+import { updateLand, offlineLand, initLand, pickRaider, raidRepelled, resBonus } from './land';
 // ================= STATO =================
 let S, occ, nodeAt, shore, ents={pir:[],proj:[],fx:[]};
 const inMap=(x,y)=>x>=0&&y>=0&&x<N&&y<N;
@@ -135,7 +136,7 @@ function updVillager(v,dt){
     const p=pal();const tx=p.x+rnd(-5,6),ty=p.y+rnd(-5,6);if(walkable(tx,ty))goTo(v,(x,y)=>x===tx&&y===ty);v.tm=2+Math.random()*4;}return}
   case 'toNode':{const a=adjNodeType(J.node)(Math.floor(v.x),Math.floor(v.y));if(!a){v.st='idle';return}v.tg=nodeAt[a[1]*N+a[0]];v.st='gather';v.tm=0;v.fx=a;return}
   case 'gather':{const n=nById(v.tg);if(!n||n.amt<=0){v.st='idle';return}
-   v.tm+=dt*mult();v.ph+=dt*6;
+   v.tm+=dt*mult()*resBonus(J.res);v.ph+=dt*6;
    if(v.tm>=1.1){v.tm=0;n.amt--;if(v.carry.t!==J.res){v.carry.t=J.res;v.carry.n=0}v.carry.n++;
     if(n.amt<=0){removeNode(n)}
     if(v.carry.n>=10||n.amt<=0){v.st='idle'}}
@@ -243,16 +244,17 @@ function scheduleRaid(dt){
   const p=pal(),c=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(walkable(x,y)&&shoreLand(x,y)&&Math.hypot(x-p.x,y-p.y)>4&&bfs(x,y,adjB(b=>b.t==='palazzo')))c.push([x,y]);
   if(!c.length){S.nextRaid=S.t+120;return}
   const l=pick(c);const w=adj(l[0],l[1],(X,Y)=>tile(X,Y)===T.W)||l;const ang=Math.atan2(w[1]-p.y,w[0]-p.x);
-  raid.boat={x0:w[0]+.5+Math.cos(ang)*14,y0:w[1]+.5+Math.sin(ang)*14,x1:w[0]+.5,y1:w[1]+.5,k:0,land:l};
-  raid.warn=20;toast('⚔ Vele nere all\'orizzonte! I pirati attaccano tra 20 secondi!','bad');
+  const rd=pickRaider();raid.who=rd.who;raid.look=rd.look;raid.rname=rd.name;raid.mult=rd.mult;
+  raid.boat={x0:w[0]+.5+Math.cos(ang)*14,y0:w[1]+.5+Math.sin(ang)*14,x1:w[0]+.5,y1:w[1]+.5,k:0,land:l,sail:rd.sail,emb:rd.emb};
+  raid.warn=20;toast(rd.who==='pirati'?'⚔ Vele nere all\'orizzonte! I pirati attaccano tra 20 secondi!':`⚔ Le navi ${rd.of} puntano sull'isola! Attacco tra 20 secondi!`,'bad');
  }}
 function shoreLand(x,y){return !!adj(x,y,(X,Y)=>inMap(X,Y)&&S.tiles[Y*N+X]===T.W)}
 function startRaid(){
- const lv=pl(),n=Math.min(22,2+lv*2+S.raids*1);
+ const lv=pl(),rm=raid.mult||1,n=Math.min(28,Math.round((2+lv*2+S.raids*1)*Math.min(1.6,rm)));
  raid.active=true;raid.t=0;raid.lost={};raid.killed=0;raid.destroyed=0;raid.total=S.b.filter(b=>!BD[b.t].tile&&b.t!=='mura').length;
  const [lx,ly]=raid.boat.land;
- for(let i=0;i<n;i++){const hp=40+lv*14+S.raids*4;ents.pir.push({id:S.idc++,x:lx+.5+(Math.random()-.5)*.5,y:ly+.5+(Math.random()-.5)*.5,hp,max:hp,dmg:5+lv*1.5,path:[],tg:0,cd:0,ph:Math.random()*6,rp:Math.random()})}
- toast('I pirati sono sbarcati! Gli abitanti si rifugiano nel palazzo.','bad');
+ for(let i=0;i<n;i++){const hp=Math.round((40+lv*14+S.raids*4)*Math.sqrt(rm));ents.pir.push({look:raid.look||'pirata',id:S.idc++,x:lx+.5+(Math.random()-.5)*.5,y:ly+.5+(Math.random()-.5)*.5,hp,max:hp,dmg:5+lv*1.5,path:[],tg:0,cd:0,ph:Math.random()*6,rp:Math.random()})}
+ toast((raid.rname||'I pirati')+(raid.who&&raid.who!=='pirati'?' è sbarcato':' sono sbarcati')+'! Gli abitanti si rifugiano nel palazzo.','bad');
 }
 function updPirate(p,dt){
  p.cd-=dt;
@@ -293,11 +295,11 @@ function endRaid(win){
  const palDown=pal().dmg;
  const stars=win?(raid.destroyed===0?3:(perc<25&&!palDown?2:1)):0;
  const gold=raid.killed*5;addRes('oro',gold);
- if(win)S.stats.raidsWon++;
+ if(win){S.stats.raidsWon++;raidRepelled(raid.who||'pirati')}
  for(const p of ents.pir)fx(p.x,p.y,'Ritirata!','#fff');ents.pir=[];
  S.nextRaid=S.t+rnd(360,600);
- announce(`<h2>${win?'Attacco respinto!':'I pirati sono fuggiti col bottino'}</h2><div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div>
- <p>Pirati abbattuti: <b>${raid.killed}</b> (+${gold} 🪙)<br>Edifici distrutti: <b>${raid.destroyed}</b> (${perc}%)<br>Risorse rubate: ${lostTxt}</p>
+ announce(`<h2>${win?'Attacco respinto!':(raid.who&&raid.who!=='pirati'?'Gli invasori sono fuggiti col bottino':'I pirati sono fuggiti col bottino')}</h2><div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div>
+ <p>${raid.who&&raid.who!=='pirati'?'Soldati nemici':'Pirati'} abbattuti: <b>${raid.killed}</b> (+${gold} 🪙)<br>Edifici distrutti: <b>${raid.destroyed}</b> (${perc}%)<br>Risorse rubate: ${lostTxt}</p>
  ${raid.destroyed?'<p>Seleziona gli edifici in rovina e premi <b>Ripara</b>.</p>':''}<p><small>Prossimo attacco tra circa ${Math.round((S.nextRaid-S.t)/60)} minuti.</small></p>`);
 }
 function combat(dt){
@@ -339,7 +341,7 @@ function update(dt){
  economy(dt);
  for(const v of S.vil)updVillager(v,dt);
  if(!raid.active)for(const m of S.mil)updMil(m,dt);
- scheduleRaid(dt);combat(dt);events();
+ scheduleRaid(dt);combat(dt);events();updateLand(dt);
  for(const p of ents.proj){p.t+=dt;if(p.t>=p.dur&&!p.done){p.done=1;const t=ents.pir.find(x=>x.id===p.tg);if(t){t.hp-=p.dmg;hitFx(t.x,t.y)}}}
  ents.proj=ents.proj.filter(p=>!p.done);
  for(const f of ents.fx)f.t+=dt;ents.fx=ents.fx.filter(f=>f.t<f.d);
@@ -347,8 +349,8 @@ function update(dt){
 }
 function shipBack(b){const e=EXPED.find(x=>x.k===b.ship.k);const l=e.loot();const got=[];for(const r in l){const g=addRes(r,l[r]);if(g)got.push(g+' '+RI[r])}
  S.stats.exped++;b.ship=null;
- if(e.k==='ignoto'&&!S.flags.terraferma&&Math.random()<.45){S.flags.terraferma=true;
-  announce(`<h2>Terra all'orizzonte!</h2><p>Dopo giorni di mare aperto, le vedette hanno avvistato una costa immensa: la <b>Terraferma</b>.</p><p>Si vedono gli stendardi del <b>Regno del Nord</b> e del <b>Sultanato del Deserto</b>. Le loro flotte, prima o poi, verranno a cercarti.</p><p>Bottino: ${got.join(', ')}</p>`)}
+ if(e.k==='ignoto'&&!S.flags.terraferma&&(S.stats.ignoto=(S.stats.ignoto||0)+1)&&(Math.random()<.45||S.stats.ignoto>=3)){S.flags.terraferma=true;initLand();
+  announce(`<h2>Terra all'orizzonte!</h2><p>Dopo giorni di mare aperto, le vedette hanno avvistato una costa immensa: la <b>Terraferma</b>.</p><p>Quattro civiltà se la contendono: il <b>Regno del Nord</b>, l'<b>Orda delle Steppe</b>, l'<b>Impero d'Oriente</b> e il <b>Sultanato del Deserto</b>.</p><p>Recluta un esercito in Caserma e apri la <b>🗺️ Mappa</b> per conquistarle, una provincia alla volta.</p><p>Bottino: ${got.join(', ')}</p>`)}
  else toast(`⛵ La nave è tornata: ${got.join(', ')||'stive vuote'}`,'good');
  }
 function checkQuest(){const q=QUESTS[S.quest];if(!q)return;
@@ -370,8 +372,12 @@ const QUESTS=[
  {t:"Raggiungi l'Età Feudale (Palazzo liv. 3)",f:()=>pl()>=3,r:{oro:150}},
  {t:'Raggiungi 25 abitanti',f:()=>S.vil.length>=25,r:{oro:200}},
  {t:'Scopri la Terraferma',f:()=>!!S.flags.terraferma,r:{oro:300}},
+ {t:'Recluta 10 soldati per la Terraferma (in Caserma)',f:()=>!!S.army&&Object.values(S.army).reduce((a,b)=>a+b,0)+(S.camp||[]).length*5>=10,r:{cibo:200}},
+ {t:'Conquista una provincia della Terraferma',f:()=>!!S.land&&S.land.prov.some(p=>p.owner==='me'),r:{oro:300}},
  {t:"Raggiungi l'Età dei Castelli",f:()=>pl()>=4,r:{oro:400}},
  {t:"Raggiungi l'Età dei Regni",f:()=>pl()>=5,r:{oro:800}},
+ {t:'Sottometti una civiltà rivale (conquista la sua capitale)',f:()=>!!S.land&&Object.values(S.land.civs).some(c=>c.defeated),r:{oro:1000}},
+ {t:'Diventa Imperatore dei Mari: conquista tutta la Terraferma',f:()=>!!S.flags.imperatore,r:{oro:3000}},
 ];
 // ================= SALVATAGGIO =================
 function save(){if(MP||inLobby||raid.active)return;try{S.saved=Date.now();const o={...S,vil:S.vil.map(v=>({id:v.id,name:v.name,f:v.f,job:v.job,x:v.x,y:v.y,work:v.work,carry:v.carry})),mil:S.mil.map(m=>({...m,path:[]}))};localStorage.setItem(SAVE_KEY,JSON.stringify(o))}catch(e){}}
@@ -389,6 +395,7 @@ function offline(){
   if(b.build>0&&!b.dmg){b.build-=away;if(b.build<=0)complete(b,true)}
   if(b.ship){b.ship.left=Math.max(1,b.ship.left-away)}
   if(b.q.length){b.q[0]=Math.max(.5,b.q[0]-away)}}
+ offlineLand(away);
  const txt=Object.keys(g).map(r=>`<b>+${fmt(g[r])}</b> ${RI[r]} ${RN[r]}`).join('<br>');
  setTimeout(()=>announce(`<h2>Bentornato, mio Signore!</h2><p>Sei stato via ${fmtT(away)}. Nel frattempo i tuoi sudditi hanno lavorato:</p><p>${txt||'Le botteghe erano chiuse: nessuna produzione.'}</p><p><small>I cantieri sono andati avanti anche senza di te.</small></p>`),300)}
 addEventListener('visibilitychange',()=>{if(document.hidden&&!MP)save()});addEventListener('pagehide',save);

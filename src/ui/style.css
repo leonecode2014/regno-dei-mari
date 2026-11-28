@@ -81,3 +81,29 @@ button:focus-visible{outline:3px solid #fff}
  #bottom button{flex:1 1 0;padding:6px 4px;font-size:18px;min-height:44px}
  #bottom .lbl{display:none}
 }
+
+/* ---------- Mappa della Terraferma ---------- */
+.mapwrap{position:fixed;inset:0;z-index:15;display:flex;gap:12px;padding:12px;background:rgba(14,30,44,.72);backdrop-filter:blur(2px)}
+.mapview{flex:1 1 auto;position:relative;display:flex;flex-direction:column;border:3px solid #7a5428;border-radius:14px;background:#a9cbd3;box-shadow:0 4px 0 #5a3c1c,0 10px 30px rgba(0,0,0,.4);overflow:hidden}
+.seamap{width:100%;height:100%;display:block}
+.maptitle{position:absolute;left:12px;top:10px;font-family:Cinzel,serif;color:#3b2a17;background:rgba(243,230,196,.92);border:2px solid #7a5428;border-radius:10px;padding:4px 12px;z-index:1}
+.mappanel{position:relative;width:360px;flex:0 0 360px;overflow:auto;padding:12px 14px}
+.mappanel .x{position:absolute;right:8px;top:8px;min-height:30px;padding:2px 9px}
+.civdot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;border:1px solid rgba(0,0,0,.4)}
+@media (max-width:760px){
+ .mapwrap{flex-direction:column;padding:6px;gap:6px}
+ .mapview{flex:0 0 46%}
+ .mappanel{width:auto;flex:1 1 auto}
+ .maptitle{font-size:12px;padding:2px 8px}
+}
+/* ---------- Battaglia ---------- */
+.battlewrap{position:fixed;inset:0;z-index:25;display:grid;place-items:center;background:rgba(10,18,28,.75);padding:12px}
+.battlepanel{position:relative;width:min(980px,100%);padding:12px 14px}
+.battlepanel .x{position:absolute;right:8px;top:8px;min-height:30px;padding:2px 9px}
+.battlepanel h3{padding-right:40px}
+.battlecanvas{position:relative;height:min(52vh,420px);margin:8px 0;border:2px solid #7a5428;border-radius:10px;overflow:hidden;background:#9fb06a}
+.battlecanvas canvas{position:absolute;inset:0;width:100%;height:100%}
+.battleend{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:rgba(10,18,28,.25);animation:tin .4s}
+.bigres{font-family:Cinzel,serif;font-weight:800;font-size:clamp(34px,7vw,58px);text-shadow:0 3px 0 rgba(0,0,0,.5)}
+.bigres.win{color:#ffd86b}.bigres.lose{color:#ff9a8a}
+.battleend .stars{font-size:38px;color:#e0a82e;text-shadow:0 2px 0 #7a4d14;letter-spacing:4px}

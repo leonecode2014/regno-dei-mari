@@ -3,7 +3,8 @@ import { BD, CATS, JOBS, GATHER, RI, RN, AGES, TH_NAMES, BUILDERS, EXPED, VCOST,
 import { fmt, fmtT } from '../game/util';
 import * as E from '../game/engine';
 import * as Net from '../game/net';
-import { ui, closeSide, startPlacing, uiBump } from './store';
+import { ui, closeSide, startPlacing, uiBump, openMap } from './store';
+import { UNITS, UNIT_KEYS, armyCap, armyUsed } from '../game/land';
 import { Cost } from './Cost';
 import { repairCost } from '../game/commands';
 import { modal, showToast } from '../game/bus';
@@ -164,6 +165,13 @@ function InfoPanel() {
             <><h3 style={{ fontSize: 15, marginTop: 10 }}>Milizia ({cur}/{max})</h3>
               <div className="row"><button disabled={cur >= max} onClick={() => act('train', { bid })}>Addestra miliziano <Cost c={{ cibo: 30, oro: 15 }} /></button></div>
               {b.q.length > 0 && <small>In addestramento: {b.q.length} (prossimo tra {fmtT(b.q[0])})</small>}</>); })()}
+          {d.train && (
+            <><h3 style={{ fontSize: 15, marginTop: 10 }}>Esercito per la Terraferma</h3>
+              {S.flags.terraferma ? (
+                <><div style={{ fontSize: 13 }}>{UNIT_KEYS.map((k) => <span key={k} style={{ marginRight: 8, whiteSpace: 'nowrap' }}>{UNITS[k].ic} {(S.army || {})[k] || 0}</span>)}<br />Soldati: {armyUsed()}/{armyCap()}</div>
+                  <div className="row"><button onClick={() => openMap('army')}>🗺️ Recluta e conquista</button></div></>
+              ) : <p style={{ fontSize: 13 }}>Prima scopri la Terraferma con la spedizione «Rotta verso l'ignoto» dal Porto.</p>}</>
+          )}
           {d.port && (
             <><h3 style={{ fontSize: 15, marginTop: 10 }}>Spedizioni</h3>
               {b.ship ? <p>⛵ {EXPED.find((x: any) => x.k === b.ship.k)?.n}: ritorno tra <b>{fmtT(b.ship.left)}</b></p>

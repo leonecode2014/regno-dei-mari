@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import * as Net from '../game/net';
+import * as E from '../game/engine';
 import { useBus } from './hooks';
 
 /** Schermata iniziale multiplayer: nome, i tuoi regni, fondazione e ingresso su invito. */
 export function Lobby() {
   const [open, setOpen] = useState(() => Net.inLobby && Net.isNetReady());
+  useEffect(() => { if (open && new URLSearchParams(location.search).has('solo')) { Net.setInLobby(false); setOpen(false); E.startOffline(); } }, [open]);
   const [name, setName] = useState('');
   const [wname, setWname] = useState('');
   const [worlds, setWorlds] = useState<Record<string, string>>({});
@@ -45,6 +47,7 @@ export function Lobby() {
           <button disabled={busy} onClick={() => go(() => Net.createWorld(wname.trim() || 'Regno di ' + name.trim()))}>Fonda</button>
         </div>
         {err && <p style={{ color: '#a3322a', fontWeight: 700 }}>{err}</p>}
+        <div className="row" style={{ marginTop: 10 }}><button className="alt" disabled={busy} onClick={() => { Net.setInLobby(false); setOpen(false); E.startOffline(); }}>🏝️ Gioca da solo (salvataggio nel browser)</button></div>
       </div>
     </div>
   );
