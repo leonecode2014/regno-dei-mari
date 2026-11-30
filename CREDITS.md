@@ -16,5 +16,10 @@ e (per torri e bancarelle) private dello sfondo per adattarle alla griglia isome
 | Case (liv. 1 e 3), Palazzo liv. 1-2, magazzino, segheria | [isometric medieval buildings](https://opengameart.org/content/isometric-medieval-buildings) e [#2](https://opengameart.org/content/isometric-medieval-buildings-2) | rubberduck | CC0 |
 | Bancarelle del mercato | [isometric medieval props](https://opengameart.org/content/isometric-medieval-props) | rubberduck | CC0 |
 | Chiesa | [Church](https://opengameart.org/content/church) | yd | CC0 |
+| Alberi (latifoglie) | [Tree Collection](https://opengameart.org/content/tree-collection-bleeds-game-art) | Bleed – http://remusprites.carbonmade.com/ | CC-BY 3.0 |
 
-Tutto il resto (terreno, alberi, mura, trincee, cannoni, porto, navi, invasori, mappa) è disegnato dal codice del gioco.
+## Immagini generate
+Pino, cannone, porto e miniera sono stati generati con Kive (workspace Prompt Design) apposta per questo gioco;
+lo sfondo è stato rimosso con `tools/keywhite.py`.
+
+Tutto il resto (terreno, cespugli, rocce, campi, mura, trincee, navi, invasori, mappa) è disegnato dal codice del gioco.

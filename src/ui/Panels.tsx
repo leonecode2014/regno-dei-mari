@@ -208,10 +208,12 @@ function GraphicsBox() {
       <details style={{ fontSize: 12.5 }}>
         <summary style={{ cursor: 'pointer', fontWeight: 700 }}>Crediti delle immagini</summary>
         <p style={{ margin: '6px 0' }}>Immagini da <a href="https://opengameart.org" target="_blank" rel="noreferrer">OpenGameArt.org</a>:<br />
-          • Abitanti, milizia, taverna e capanna del pescatore: <b>Bleed</b> (remusprites.carbonmade.com) — CC-BY 3.0 / 4.0<br />
+          • Abitanti, milizia, taverna, capanna del pescatore: <b>Bleed</b> (remusprites.carbonmade.com) — CC-BY 3.0 / 4.0<br />
           • Case, castello, caserma e torri: <b>feudalwars</b> — CC0<br />
           • Case grandi, magazzino, segheria e bancarelle: <b>rubberduck</b> — CC0<br />
           • Chiesa: <b>yd</b> — CC0<br />
+          • Alberi: <b>Bleed</b> — CC-BY 3.0<br />
+          • Pino, cannone, porto e miniera: generati con Kive<br />
           Le immagini sono state ridimensionate e ritagliate per il gioco. Elenco completo in CREDITS.md.</p>
       </details>
     </>

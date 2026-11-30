@@ -184,6 +184,16 @@ function unitPng(kind, anim, o, x, y, ph, fallback) {
   return true
 }
 
+const nTex = new Map();
+function treePng(o) {
+  const pine = (o.id % 7 === 0 ? 0 : o.id % 4) === 0;
+  const e = PNG.nPng(pine ? 'pine' : 'tree', o.id); if (!e) return false;
+  let t = nTex.get(e.f); if (!t) { t = Texture.from(e.img); nTex.set(e.f, t) }
+  const s = S2(o.x + .5, o.y + .5); const sp = pools.obj.get(t);
+  sp.anchor.set(e.ax / e.w, e.ay / e.h); sp.position.set(s[0], s[1] + 2); sp.scale.set(.5); sp.skew.x = Math.sin(time * 1.2 + o.id) * .02;
+  return true
+}
+
 function drawB(b) {
   const d = BD[b.t], w = d.w || 1, h = d.h || 1;
   const isSel = ui.sel && ui.sel.bid === b.id;
@@ -248,7 +258,8 @@ export function renderFrame(dt) {
   list.sort((a, b) => a[0] - b[0]);
   for (const [, k, o] of list) {
     if (k === 0) {
-      if (o.t === 'tree') { const e = A.treeSprite(o.id % 7 === 0 ? 0 : o.id % 4); const s = S2(o.x + .5, o.y + .5); const sp = pools.obj.get(tx(e)); sp.anchor.set(e.ox / e.w, (e.oy + TH / 2) / e.h); sp.position.set(s[0], s[1]); sp.scale.set(1 / A.SC); sp.skew.x = Math.sin(time * 1.2 + o.id) * .025 }
+      if (o.t === 'tree' && treePng(o)) { /* albero da PNG */ }
+      else if (o.t === 'tree') { const e = A.treeSprite(o.id % 7 === 0 ? 0 : o.id % 4); const s = S2(o.x + .5, o.y + .5); const sp = pools.obj.get(tx(e)); sp.anchor.set(e.ox / e.w, (e.oy + TH / 2) / e.h); sp.position.set(s[0], s[1]); sp.scale.set(1 / A.SC); sp.skew.x = Math.sin(time * 1.2 + o.id) * .025 }
       else if (o.t === 'rock' || o.t === 'gold') put(pools.obj, A.rockSprite(o.t === 'gold' ? 1 : 0, o.id % 2), ...S2(o.x, o.y));
       else put(pools.obj, A.bushSprite(), ...S2(o.x, o.y));
     } else if (k === 1) drawB(o);

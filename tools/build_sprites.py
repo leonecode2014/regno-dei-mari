@@ -133,3 +133,35 @@ manifest['u']['spearman']={'walk':atlas(sw,'spearman_walk',29),'attack':atlas(sa
 json.dump(manifest,open(f'{OUT}/manifest.json','w'),indent=1)
 tot=sum(os.path.getsize(os.path.join(dp,f)) for dp,_,fs in os.walk(OUT) for f in fs)
 print('ok, KB:',tot//1024); print(json.dumps(manifest['u'],indent=0)[:800])
+
+# ---------- alberi (Bleed, CC-BY 3.0) ----------
+def add_nature(kind, im, height_world, name):
+    a=im.split()[3]
+    bb=opaque_bbox(im,200)
+    # base del tronco: riga opaca più bassa, x media dei pixel opachi nelle ultime righe
+    px=a.load(); yb=bb[3]-1; xs=[]
+    for y in range(max(bb[1],yb-6),yb+1):
+        xs+=[x for x in range(bb[0],bb[2]) if px[x,y]>200]
+    tx=sum(xs)/len(xs)
+    full=im.getbbox(); im2=im.crop(full)
+    s=height_world/(bb[3]-bb[1])*SC
+    W=round(im2.width*s); H=round(im2.height*s)
+    out=im2.resize((W,H),Image.LANCZOS); out.save(f'{OUT}/n/{name}.png',optimize=True)
+    manifest.setdefault('n',{}).setdefault(kind,[]).append({'f':f'n/{name}.png','w':round(W/SC,2),'h':round(H/SC,2),'ax':round((tx-full[0])*s/SC,2),'ay':round((yb+1-full[1])*s/SC,2)})
+os.makedirs(OUT+'/n',exist_ok=True)
+TR='/tmp/oga/tr'
+picks=[('_01',[1,2,3,4,5]),('_02',[1,2,4,5]),('_05',[1,2,3,4,5]),('_03',[2]),('_04',[4])]
+k=0
+for folder,ids in picks:
+    for i in ids:
+        im=Image.open(f'{TR}/{folder}/Sprite_0{i}.png').convert('RGBA')
+        add_nature('tree',im,56+(k%3)*4,f'tree_{k:02d}'); k+=1
+pine='/tmp/oga/gen/pine.png'
+if os.path.exists(pine): add_nature('pine',Image.open(pine).convert('RGBA'),60,'pine_0')
+# immagini generate con Kive (sfondo tolto con tools/keywhite.py)
+G='/tmp/oga/gen'
+add_building('cannone',[1,2,3],Image.open(f'{G}/cannone.png').convert('RGBA'),fit=1.0,name='cannone')
+add_building('porto',[1,2],Image.open(f'{G}/porto.png').convert('RGBA'),fit=1.15,name='porto')
+add_building('miniera',[1,2,3,4],Image.open(f'{G}/miniera.png').convert('RGBA'),fit=1.1,name='miniera')
+json.dump(manifest,open(f'{OUT}/manifest.json','w'),indent=1)
+print('alberi:',k)
