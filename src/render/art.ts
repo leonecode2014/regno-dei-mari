@@ -1,6 +1,7 @@
 // @ts-nocheck — modulo portato dalla versione a file unico: i tipi verranno aggiunti un po' alla volta
 // Arte del gioco: disegni su canvas 2D che diventano texture per PixiJS (edifici, natura, persone, terreno)
 import { N,TW,TH,T,BD,JOBS } from '../game/data';
+import * as PNG from './png';
 import { clamp,shade,hash,vn,mix } from '../game/util';
 import { S,occ,pal,tile,inMap,bAt,tLvl } from '../game/engine';
 let ctx=null,time=0,lights=[];
@@ -229,11 +230,16 @@ const DRAW={
 };
 const SPR_TOP={palazzo:175,torre:115,chiesa:115,caserma:70,mura:60,cannone:70,trincea:40};
 const SC=2,sprC=new Map();
+// edificio da PNG: l'immagine è già alla risoluzione x2; (ax,ay) è il centro della base nell'immagine
+function pngSprite(t,pe){const d=BD[t],w=d.w||1,h=d.h||1;const c=P(w/2,h/2);const top=Math.max(SPR_TOP[t]||95,Math.ceil(pe.ay-c[1])+4);
+ return sprite(`png|${pe.f}|${PNG.ver}`,w,h,top,()=>{ctx.drawImage(pe.img,c[0]-pe.ax,c[1]-pe.ay,pe.w,pe.h)})}
 function sprite(key,w,h,top,fn){let s=sprC.get(key);if(s){sprC.delete(key);sprC.set(key,s);return s}const pl0=14,pr=70,pb=18,ww=(w+h)*TW/2+pl0+pr,hh=top+(w+h)*TH/2+pb;
  const c=mk(ww*SC,hh*SC),g=c.getContext('2d');g.scale(SC,SC);g.translate(h*TW/2+pl0,top);g.lineJoin='round';g.lineCap='round';
  const oc=ctx,ol=lights;ctx=g;lights=[];srand=7+key.length*31;try{fn()}catch(e){console.error(e)}s={c,ox:h*TW/2+pl0,oy:top,w:ww,h:hh,l:lights};ctx=oc;lights=ol;sprC.set(key,s);if(sprC.size>700){const k=sprC.keys().next().value;const e=sprC.get(k);sprC.delete(k);if(onEvict)onEvict(e)}return s}
 function wallMask(b){let m=0;const n=(dx,dy)=>{const o=bAt(b.x+dx,b.y+dy);return o&&o.t==='mura'&&!o.dmg&&o!==b};if(n(0,-1))m|=1;if(n(-1,0))m|=2;if(n(1,0))m|=4;if(n(0,1))m|=8;return m}
-function bSprite(t,lv,v,mask,id){const d=BD[t],lit=LIT&&t!=='mura'&&t!=='campo';const key=`${t}|${lv}|${lit?1:0}|${v}|${mask}|${t==='mura'&&lv>=2&&id%5===0?1:0}`;
+/** C'è un'immagine PNG per questo edificio? (allora niente decorazioni animate disegnate a codice sopra) */
+const bHasPng=(t,lv,id)=>!!PNG.bPng(t,lv,id);
+function bSprite(t,lv,v,mask,id){const pe=PNG.bPng(t,lv,id);if(pe)return pngSprite(t,pe);const d=BD[t],lit=LIT&&t!=='mura'&&t!=='campo';const key=`${t}|${lv}|${lit?1:0}|${v}|${mask}|${t==='mura'&&lv>=2&&id%5===0?1:0}`;
  return sprite(key,d.w||1,d.h||1,SPR_TOP[t]||95,()=>{const o=LIT;LIT=lit;DRAW[t]({id,t,x:0,y:0,lv,v,mask});LIT=o})}
 
 // ---------- natura ----------
@@ -400,7 +406,7 @@ function renderTerrain(){
   if(tile(x,y+1)!==T.PLANK)poly([Dd,Cc,[Cc[0],Cc[1]+4],[Dd[0],Dd[1]+4]],'#5a3a1e');if(tile(x+1,y)!==T.PLANK)poly([Cc,B,[B[0],B[1]+4],[Cc[0],Cc[1]+4]],'#4a2e14');
   for(let i=0;i<5;i++){const a=P(x+i/5,y),b2=P(x+(i+1)/5,y),c2=P(x+(i+1)/5,y+1),d2=P(x+i/5,y+1);poly([a,b2,c2,d2],hash(x*5+i,y)<.5?'#ae7a44':'#9c6a3a','rgba(50,25,8,.6)',.6)}}
  ctx=oc;return terr}
-export { C, DRAW, ER, HAIR, LIT, LOOK, OL, P, PALT, PO, S2, SC, SPR_TOP, WB, bSprite, banner, barrel, bb, blurC, box, bushSprite, carryItem, clipPoly, cone, crate, crenCyl, crenel, ctx, cyl, dome, door, edge, face, flag, fline, gable, gableY, grassCol, hat, lights, limb, mk, pathLvl, person, plaza, poly, pyr, renderTerrain, rockSprite, roofTex, rows, rr, sack, setTime, shadowF, ship, smoke, sprite, srand, terr, texF, timber, time, tintC, toolDraw, treeSprite, wallMask, win };
+export { bHasPng, C, DRAW, ER, HAIR, LIT, LOOK, OL, P, PALT, PO, S2, SC, SPR_TOP, WB, bSprite, banner, barrel, bb, blurC, box, bushSprite, carryItem, clipPoly, cone, crate, crenCyl, crenel, ctx, cyl, dome, door, edge, face, flag, fline, gable, gableY, grassCol, hat, lights, limb, mk, pathLvl, person, plaza, poly, pyr, renderTerrain, rockSprite, roofTex, rows, rr, sack, setTime, shadowF, ship, smoke, sprite, srand, terr, texF, timber, time, tintC, toolDraw, treeSprite, wallMask, win };
 
 // ---------- texture animate e piccoli elementi (generate una volta e messe in cache) ----------
 let onEvict=null;

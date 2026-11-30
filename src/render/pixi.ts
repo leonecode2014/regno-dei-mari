@@ -1,7 +1,8 @@
 // @ts-nocheck — il renderer usa molti oggetti dinamici del motore; i tipi arriveranno insieme a quelli del motore
 // Renderer PixiJS (WebGL): compone terreno, edifici, natura e personaggi generati in art.ts.
 // Ogni fotogramma "chiede" gli sprite a dei pool, così l'ordine di disegno è sempre quello di profondità.
-import { Application, Container, Sprite, Texture, TilingSprite, Text, Graphics } from 'pixi.js';
+import { Application, Container, Sprite, Texture, TilingSprite, Text, Graphics, Rectangle } from 'pixi.js';
+import * as PNG from './png';
 import * as E from '../game/engine';
 import { N, TW, TH, T, BD, JOBS, EXPED, VTIME } from '../game/data';
 import { clamp, hash, fmtT, pick } from '../game/util';
@@ -72,6 +73,7 @@ function lightAt(x, y, r = 20, a = .3) { const s = pools.light.get(tx(A.glowTex(
 
 // ---------- avvio ----------
 export async function initRenderer(parent) {
+  PNG.loadPng();
   app = new Application();
   await app.init({ resizeTo: window, background: '#226d9e', antialias: true, resolution: Math.min(2, window.devicePixelRatio || 1), autoDensity: true });
   parent.appendChild(app.canvas);
@@ -157,6 +159,31 @@ const ANIM = {
   miniera(b) { const l = P(b.x + .32, b.y + .94); putA(pools.obj, A.lanternTex(), l[0], l[1]); lightAt(l[0] + 2, l[1] - 13, 16, .5) },
 };
 
+// con l'immagine PNG queste decorazioni disegnate a codice (arciere sulla torre, bandiere) non combaciano più
+const PNG_SKIP_ANIM = { torre: 1, caserma: 1 };
+
+// ---------- personaggi da PNG (atlante: 8 direzioni × fotogrammi) ----------
+const lastPos = new Map();
+function dir8(o) {
+  let r = lastPos.get(o.id); if (!r) { r = { x: o.x, y: o.y, d: o.dir < 0 ? 2 : 6 }; lastPos.set(o.id, r) }
+  const dx = o.x - r.x, dy = o.y - r.y;
+  if (dx * dx + dy * dy > 1e-5) { const sx = dx - dy, sy = (dx + dy) / 2; const a = Math.atan2(sy, sx) * 180 / Math.PI; r.d = ((Math.round((a - 90) / 45) % 8) + 8) % 8; r.x = o.x; r.y = o.y }
+  return r.d
+}
+const uTex = new Map();
+function uFrame(a, d, fi) {
+  const k = a.f + '|' + d + '|' + fi; let t = uTex.get(k);
+  if (!t) { let base = uTex.get(a.f); if (!base) { base = Texture.from(a.img); uTex.set(a.f, base) } t = new Texture({ source: base.source, frame: new Rectangle(fi * a.cwp, d * a.chp, a.cwp, a.chp) }); uTex.set(k, t) }
+  return t
+}
+/** Disegna un personaggio PNG; restituisce false se l'immagine non c'è (allora si usa il disegno a codice). */
+function unitPng(kind, anim, o, x, y, ph, fallback) {
+  let a = PNG.uPng(kind, anim); if (!a && fallback) a = PNG.uPng(kind, fallback); if (!a) return false;
+  const d = dir8(o); const n = a.n[d] || 1; const fi = n > 1 ? Math.floor(((ph % TAU + TAU) % TAU) / TAU * n) % n : 0;
+  const s = pools.obj.get(uFrame(a, d, fi)); s.anchor.set(a.ax / a.cw, a.ay / a.ch); s.position.set(x, y); s.scale.set(.5);
+  return true
+}
+
 function drawB(b) {
   const d = BD[b.t], w = d.w || 1, h = d.h || 1;
   const isSel = ui.sel && ui.sel.bid === b.id;
@@ -177,7 +204,7 @@ function drawB(b) {
   const spr = A.bSprite(b.t, b.lv, v, mask, b.id);
   const building = b.build > 0 && !b.up; const o = S2(b.x, b.y);
   if (building) { const k = 1 - b.build / b.tot; put(pools.obj, spr, o[0], o[1], .3 + k * .55); scaffold(b, w, h) }
-  else { put(pools.obj, spr, o[0], o[1]); if (ANIM[b.t]) ANIM[b.t](b); if (b.up) scaffold(b, w, h) }
+  else { put(pools.obj, spr, o[0], o[1]); if (ANIM[b.t] && (!PNG_SKIP_ANIM[b.t] || !A.bHasPng(b.t, b.lv, b.id))) ANIM[b.t](b); if (b.up) scaffold(b, w, h) }
   if (b.hp < E.maxHp(b) && !building) { const s = P(b.x + w / 2, b.y + h / 2, 52); bar(s[0], s[1], b.hp / E.maxHp(b), 0x4ac040) }
   if (d.job && E.ok(b) && !b.worker && !E.raid.active) { const s = P(b.x + w / 2, b.y + h / 2, 50 + Math.sin(time * 3) * 2); putA(pools.obj, A.markTex(), s[0], s[1]) }
   if (b.t === 'palazzo' && b.vq && b.vq.length) { const s = P(b.x + 1, b.y + 1, 70); bar(s[0], s[1], 1 - b.vq[0] / VTIME, 0x7ad0ff); const t = textPool.get('👶 ' + b.vq.length, '#ffffff', 11); t.position.set(s[0], s[1] - 2) }
@@ -228,9 +255,11 @@ export function renderFrame(dt) {
     else if (k === 2) {
       const s = P(o.x, o.y); const g = o.st === 'gather';
       const tool = g ? (o.job === 'boscaiolo' ? 'axe' : (o.job === 'cavapietre' || o.job === 'cercatore') ? 'pick' : null) : null;
+      const mvV = (o.path && o.path.length > 0) || o.mv;
+      if (!unitPng('villager', mvV ? 'walk' : 'idle', o, s[0], s[1] + (g && !mvV ? Math.abs(Math.sin(time * 4.6 + o.id)) * -1.2 : 0), o.ph || 0))
       personAt(s[0], s[1], A.LOOK[o.job] ? o.job : 'libero', { ph: o.ph || 0, moving: (o.path && o.path.length > 0) || o.mv, work: g, carry: o.carry, tool, flip: o.dir < 0, female: o.f, seed: o.id, hair: A.HAIR[o.id % A.HAIR.length], skin: A.SKIN[(o.id * 7) % A.SKIN.length] });
       if (ui.sel && ui.sel.vid === o.id) { groundG.ellipse(s[0], s[1], 9, 4.5).stroke({ width: 2, color: 0xffe070 }) }
-    } else if (k === 3) { const s = P(o.x, o.y); personAt(s[0], s[1], 'milizia', { role: 'milizia', seed: o.id, ph: o.ph || 0, moving: (o.path && o.path.length > 0) || o.mv, tool: 'spear', flip: o.dir < 0, hair: A.HAIR[o.id % 6], skin: A.SKIN[o.id % 5] }); bar(s[0], s[1] - 36, o.hp / o.max, 0x4ac040) }
+    } else if (k === 3) { const s = P(o.x, o.y); const mvM = (o.path && o.path.length > 0) || o.mv; if (!unitPng('spearman', mvM ? 'walk' : (E.raid.active ? 'attack' : 'walk'), o, s[0], s[1], mvM ? (o.ph || 0) : (E.raid.active ? time * 7 + o.id : 0))) personAt(s[0], s[1], 'milizia', { role: 'milizia', seed: o.id, ph: o.ph || 0, moving: (o.path && o.path.length > 0) || o.mv, tool: 'spear', flip: o.dir < 0, hair: A.HAIR[o.id % 6], skin: A.SKIN[o.id % 5] }); bar(s[0], s[1] - 36, o.hp / o.max, 0x4ac040) }
     else { const s = P(o.x, o.y); const pm = (o.path && o.path.length > 0) || o.mv; const lk = o.look && A.LOOK[o.look] ? o.look : 'pirata'; personAt(s[0], s[1], lk, { role: lk === 'pirata' ? 'pirata' : 'soldato', seed: o.id, ph: pm ? (o.ph || 0) : time * 5, moving: pm, work: !pm, tool: 'sword', flip: o.dir < 0, skin: lk === 'pirata' ? '#c98d62' : A.SKIN[o.id % 6], hair: '#1e140c' }); bar(s[0], s[1] - 34, o.hp / o.max, 0xe04030) }
   }
   const rb = E.raid.boat; if (rb) { const k = E.raid.active ? 1 : rb.k; const x = rb.x0 + (rb.x1 - rb.x0) * k, y = rb.y0 + (rb.y1 - rb.y0) * k; const s = P(x, y); shipAt(s[0], s[1] + Math.sin(time * 1.8) * 2, 1.25, rb.sail || '#2a2a2a', rb.emb || '#e8e0d0') }

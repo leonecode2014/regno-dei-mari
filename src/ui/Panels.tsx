@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import * as PNG from '../render/png';
 import { BD, CATS, JOBS, GATHER, RI, RN, AGES, TH_NAMES, BUILDERS, EXPED, VCOST, VTIME, VQMAX } from '../game/data';
 import { fmt, fmtT } from '../game/util';
 import * as E from '../game/engine';
@@ -194,6 +195,29 @@ function InfoPanel() {
   );
 }
 
+/** Scelta della grafica e crediti degli autori delle immagini (le licenze CC-BY chiedono di citarli). */
+function GraphicsBox() {
+  const [on, setOn] = useState(PNG.enabled());
+  return (
+    <>
+      <h3 style={{ fontSize: 15, marginTop: 10 }}>Grafica</h3>
+      <div className="row">
+        <button className={on ? '' : 'alt'} onClick={() => { PNG.setEnabled(true); setOn(true); }}>🏰 Dettagliata</button>
+        <button className={on ? 'alt' : ''} onClick={() => { PNG.setEnabled(false); setOn(false); }}>🎨 Classica</button>
+      </div>
+      <details style={{ fontSize: 12.5 }}>
+        <summary style={{ cursor: 'pointer', fontWeight: 700 }}>Crediti delle immagini</summary>
+        <p style={{ margin: '6px 0' }}>Immagini da <a href="https://opengameart.org" target="_blank" rel="noreferrer">OpenGameArt.org</a>:<br />
+          • Abitanti, milizia, taverna e capanna del pescatore: <b>Bleed</b> (remusprites.carbonmade.com) — CC-BY 3.0 / 4.0<br />
+          • Case, castello, caserma e torri: <b>feudalwars</b> — CC0<br />
+          • Case grandi, magazzino, segheria e bancarelle: <b>rubberduck</b> — CC0<br />
+          • Chiesa: <b>yd</b> — CC0<br />
+          Le immagini sono state ridimensionate e ritagliate per il gioco. Elenco completo in CREDITS.md.</p>
+      </details>
+    </>
+  );
+}
+
 function MenuPanel() {
   const S = E.S;
   return (
@@ -223,6 +247,7 @@ function MenuPanel() {
             { label: 'Ricomincia', cls: 'red', fn: () => { E.resetGame(); closeSide(); } }, { label: 'Annulla', cls: 'alt' }])}>Nuova partita</button>
         </div>
       )}
+      <GraphicsBox />
     </>
   );
 }
