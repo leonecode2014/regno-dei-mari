@@ -350,7 +350,7 @@ function update(dt){
 function shipBack(b){const e=EXPED.find(x=>x.k===b.ship.k);const l=e.loot();const got=[];for(const r in l){const g=addRes(r,l[r]);if(g)got.push(g+' '+RI[r])}
  S.stats.exped++;b.ship=null;
  if(e.k==='ignoto'&&!S.flags.terraferma&&(S.stats.ignoto=(S.stats.ignoto||0)+1)&&(Math.random()<.45||S.stats.ignoto>=3)){S.flags.terraferma=true;initLand();
-  announce(`<h2>Terra all'orizzonte!</h2><p>Dopo giorni di mare aperto, le vedette hanno avvistato una costa immensa: la <b>Terraferma</b>.</p><p>Quattro civiltà se la contendono: il <b>Regno del Nord</b>, l'<b>Orda delle Steppe</b>, l'<b>Impero d'Oriente</b> e il <b>Sultanato del Deserto</b>.</p><p>Recluta un esercito in Caserma e apri la <b>🗺️ Mappa</b> per conquistarle, una provincia alla volta.</p><p>Bottino: ${got.join(', ')}</p>`)}
+  announce(`<h2>Terra all'orizzonte!</h2><p>Dopo giorni di mare aperto, le vedette hanno avvistato una costa immensa: la <b>Terraferma</b>.</p><p>Quattro civiltà se la contendono: il <b>Regno del Nord</b>, l'<b>Orda delle Steppe</b>, l'<b>Impero d'Oriente</b> e il <b>Sultanato del Deserto</b>. Più vicino a te, tra gli scogli, si nasconde l'<b>Arcipelago dei Corsari</b>: le sue isole sono il primo bersaglio ideale.</p><p>Recluta un esercito in Caserma e apri la <b>🗺️ Mappa</b> per conquistarle, una provincia alla volta.</p><p>Bottino: ${got.join(', ')}</p>`)}
  else toast(`⛵ La nave è tornata: ${got.join(', ')||'stive vuote'}`,'good');
  }
 function checkQuest(){const q=QUESTS[S.quest];if(!q)return;

@@ -91,3 +91,12 @@ Si entra come ospite (account anonimo). Dalla lobby o dal Menu, "Accedi con Goog
 allo stesso utente: i regni restano tuoi e li ritrovi su ogni dispositivo. Se quell'account Google era già stato
 usato altrove, il gioco passa a quell'account e porta con sé i regni dell'ospite.
 Richiede il provider Google attivo in Firebase → Authentication e il dominio del sito tra i "Domini autorizzati".
+
+## Arcipelago dei Corsari
+Sette isole nel mare a ovest della Terraferma (4 villaggi, 2 città, la Rocca dei Corsari come capitale), più vicine al tuo regno
+e con guarnigioni più deboli: sono il primo bersaglio ideale. Conquistata la Rocca, la Fratellanza è sottomessa: +20% cibo e
+gli assalti dei pirati diventano piccole scorrerie. I salvataggi esistenti ricevono le isole in automatico.
+
+## Chat del regno
+Quando nel tuo regno c'è almeno un altro giocatore online compare il pulsante 💬 Chat (in basso a sinistra, a destra su telefono).
+I messaggi arrivano a tutti i giocatori del regno, con anteprima e contatore dei non letti; il custode tiene gli ultimi 60.

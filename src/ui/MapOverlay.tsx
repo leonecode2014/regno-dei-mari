@@ -4,7 +4,7 @@ import * as Net from '../game/net';
 import { fmtT } from '../game/util';
 import {
   CIVS, CIV_KEYS, UNITS, UNIT_KEYS, HOME, TYPE_N, RES_BONUS_TXT, land, garrison, wallsOf, provLock, transportCap, travelTime,
-  predict, emptyArmy, total, unitLock, armyCap, armyUsed, peaceCost,
+  predict, emptyArmy, total, unitLock, armyCap, armyUsed, peaceCost, isIsland,
   type Army, type Prov, type UnitKey, type CivKey, type Camp, type Report,
 } from '../game/land';
 import { ui, closeMap, uiBump, watchBattle } from './store';
@@ -18,6 +18,20 @@ const act = (t: string, a: Record<string, unknown> = {}) => { Net.act(t, a); uiB
 // costa occidentale della Terraferma (la mappa è 100 × 70)
 const COAST = 'M33,0 L100,0 L100,70 L38,70 C40,67 36,64 39,61 C42,58 37,55 40,51 C44,47 39,44 42,40 C46,36 40,33 43,30 C46,26 37,25 33,22 C29,19 33,15 30,11 C28,7 31,4 33,0 Z';
 const ISLAND = 'M8,55 C9,52 14,51 17,53 C20,55 20,59 18,62 C15,65 10,64 8,62 C6,60 7,57 8,55 Z';
+/** Contorno irregolare (ma sempre uguale) di un'isola dell'arcipelago attorno alla provincia. */
+function islandPath(p: Prov): string {
+  const R = p.type === 'capitale' ? 5.4 : p.type === 'citta' ? 4.6 : 3.8; const n = 9; const pts: [number, number][] = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2; const k = .78 + .3 * Math.abs(Math.sin(p.id * 12.9898 + i * 78.233));
+    pts.push([p.x + Math.cos(a) * R * k * 1.15, p.y + .9 + Math.sin(a) * R * k * .85]);
+  }
+  const z = pts[n - 1]; let d = `M${((z[0] + pts[0][0]) / 2).toFixed(2)},${((z[1] + pts[0][1]) / 2).toFixed(2)}`;
+  for (let i = 0; i < n; i++) {
+    const a = pts[i], b = pts[(i + 1) % n]; const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    d += ` Q${a[0].toFixed(2)},${a[1].toFixed(2)} ${m[0].toFixed(2)},${m[1].toFixed(2)}`;
+  }
+  return d + ' Z';
+}
 
 function ProvIcon({ p, sel }: { p: Prov; sel: boolean }) {
   const col = p.owner === 'me' ? ME : CIVS[p.civ].col;
@@ -73,6 +87,9 @@ function SeaMap({ sel, onSel }: { sel: number; onSel: (id: number) => void }) {
         {[[55, 63], [72, 66], [86, 57], [60, 52]].map(([x, y], i) => <path key={'d' + i} d={`M${x},${y} q2,-1.4 4,0 q2,-1.4 4,0`} fill="none" stroke="#b8904a" strokeWidth=".3" />)}
       </g>
       <path d={ISLAND} fill="#e9dbb2" stroke="#6b5530" strokeWidth=".35" />
+      {L.prov.filter(isIsland).map((p) => <path key={'i' + p.id} d={islandPath(p)} fill={p.owner === 'me' ? '#dfe3d0' : '#e3d6ac'} stroke="#6b5530" strokeWidth=".3" />)}
+      {L.prov.filter(isIsland).map((p) => <path key={'t' + p.id} d={islandPath(p)} fill={p.owner === 'me' ? ME : CIVS.corsari.col} opacity=".14" pointerEvents="none" />)}
+      {[[12, 16], [15, 38], [30, 55], [29, 24]].map(([x, y], i) => <text key={'sk' + i} x={x} y={y} fontSize="1.8" opacity=".45">🦈</text>)}
       <g transform={`translate(${HOME.x} ${HOME.y})`}>
         <rect x="-1.6" y="-1.6" width="3.2" height="2.6" fill="#d8ccae" stroke="#4a2c14" strokeWidth=".25" />
         <path d="M-2,-1.6 L0,-3.6 L2,-1.6 Z" fill={ME} />
@@ -87,12 +104,12 @@ function SeaMap({ sel, onSel }: { sel: number; onSel: (id: number) => void }) {
         </g>);
       })}
       {L.prov.map((p) => <g key={p.id} onClick={() => onSel(p.id)}><ProvIcon p={p} sel={p.id === sel} /></g>)}
-      <g transform="translate(7 10)" opacity=".8">
+      <g transform="translate(3.5 64) scale(.6)" opacity=".8">
         <circle r="4" fill="none" stroke="#6b5530" strokeWidth=".25" />
         <path d="M0,-5 L.9,0 L0,5 L-.9,0 Z" fill="#6b5530" /><path d="M-5,0 L0,.9 L5,0 L0,-.9 Z" fill="#a08a5a" />
         <text y="-5.6" textAnchor="middle" fontSize="1.8" fontFamily="Cinzel, serif" fill="#4a2c10">N</text>
       </g>
-      <text x="14" y="30" fontSize="2.6" fontFamily="Cinzel, serif" fill="rgba(40,80,100,.6)" fontStyle="italic">Mare dei Regni</text>
+      <text x="40" y="72.3" fontSize="2" fontFamily="Cinzel, serif" fill="rgba(40,80,100,.6)" fontStyle="italic" pointerEvents="none">Mare dei Regni · a ovest l'Arcipelago dei Corsari</text>
       <rect x="-5" y="-5" width="110" height="80" fill="url(#vg)" pointerEvents="none" />
     </svg>
   );
@@ -203,13 +220,13 @@ function DiploPanel() {
   return (
     <>
       <h3>Diplomazia</h3>
-      {CIV_KEYS.map((k: CivKey) => { const c = L.civs[k]; const civ = CIVS[k]; const mine = L.prov.filter((p) => p.civ === k && p.owner === 'me').length; const peace = c.peace > s.t; return (
+      {CIV_KEYS.filter((k) => L.civs[k]).map((k: CivKey) => { const c = L.civs[k]; const civ = CIVS[k]; const mine = L.prov.filter((p) => p.civ === k && p.owner === 'me').length; const tot = L.prov.filter((p) => p.civ === k).length; const peace = c.peace > s.t; return (
         <div key={k} className="card" style={{ cursor: 'default', gridTemplateColumns: '10px 1fr' }}>
           <div style={{ background: civ.col, width: 10, height: '100%', borderRadius: 4, gridRow: 'span 2' }} />
           <div className="nm">{civ.n} <small>· {civ.leader}</small></div>
           <div className="ds">
             {c.defeated ? <b style={{ color: ME }}>Sottomesso — bonus: {RES_BONUS_TXT[k]}</b> : peace ? <b style={{ color: '#2e7d32' }}>In pace ancora per {fmtT(c.peace - s.t)}</b> : <b style={{ color: c.anger > 3 ? '#a3322a' : '#6b4a20' }}>{c.anger > 3 ? 'Furioso: prepara un contrattacco' : c.anger > 0 ? 'Ostile' : 'Diffidente'}</b>}
-            <br />Province conquistate: {mine}/4 · Forza ×{c.str.toFixed(2)}
+            <br />Province conquistate: {mine}/{tot} · Forza ×{c.str.toFixed(2)}
             {!c.defeated && !peace && c.anger > 0 && <div className="row" style={{ margin: '6px 0 0' }}><button className="alt" onClick={() => act('peace', { civ: k })}>🕊️ Offri tributo di pace ({peaceCost(k)} 🪙)</button></div>}
           </div>
         </div>); })}
@@ -227,7 +244,7 @@ export function MapOverlay() {
     <div className="mapwrap"><div className="panel mappanel" style={{ maxWidth: 480, margin: 'auto' }}>
       <button className="x alt" onClick={closeMap} aria-label="Chiudi">✕</button>
       <h3>La Terraferma è ancora ignota</h3>
-      <p>Costruisci un Porto, porta il Palazzo al livello 3 e invia la spedizione <b>«Rotta verso l'ignoto»</b>: le vedette troveranno la Terraferma e le sue quattro civiltà.</p>
+      <p>Costruisci un Porto, porta il Palazzo al livello 3 e invia la spedizione <b>«Rotta verso l'ignoto»</b>: le vedette troveranno la Terraferma, le sue quattro civiltà e l'Arcipelago dei Corsari.</p>
     </div></div>
   );
   const p = L.prov.find((q) => q.id === sel);
@@ -236,7 +253,7 @@ export function MapOverlay() {
   return (
     <div className="mapwrap">
       <div className="mapview">
-        <div className="maptitle">🗺️ Terraferma · <b>{conquered}/16</b> province tue</div>
+        <div className="maptitle">🗺️ Terraferma · <b>{conquered}/{L.prov.length}</b> province tue</div>
         <SeaMap sel={sel} onSel={(id) => { setSel(id); ui.mapTab = 'prov'; uiBump(); }} />
       </div>
       <aside className="panel mappanel">

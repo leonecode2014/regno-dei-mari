@@ -22,6 +22,7 @@ async function makeFB(){
  const db=D.getDatabase(app);let off=0;D.onValue(D.ref(db,'.info/serverTimeOffset'),s=>off=s.val()||0);const r=p=>D.ref(db,p);
  return {uid:user.uid,set:(p,v)=>D.set(r(p),v),update:(p,v)=>D.update(r(p),v),push:(p,v)=>D.push(r(p),v),remove:p=>D.remove(r(p)),
   get:async p=>(await D.get(r(p))).val(),on:(p,cb)=>D.onValue(r(p),s=>cb(s.val())),
+  onLast:(p,n,cb)=>D.onChildAdded(D.query(r(p),D.limitToLast(n)),s=>cb(s.key,s.val())),
   onAdd:(p,cb,since)=>D.onChildAdded(since!=null?D.query(r(p),D.orderByChild('t'),D.startAt(since)):r(p),s=>cb(s.key,s.val())),
   onDisc:p=>D.onDisconnect(r(p)).remove(),tx:(p,fn)=>D.runTransaction(r(p),fn),now:()=>Date.now()+off,
   authInfo:()=>{const u=auth.currentUser;if(!u)return {anon:true};const pd=u.providerData&&u.providerData[0]||{};return {anon:u.isAnonymous,name:u.displayName||pd.displayName||'',email:u.email||pd.email||'',photo:u.photoURL||pd.photoURL||''}},
@@ -101,7 +102,18 @@ function checkHost(){if(!MP)return;const h=hostInfo,me=!!h&&h.uid===UID;
  if(me&&!isHost)becomeHost();else if(!me&&isHost){isHost=false;showToast('Ora il regno è gestito da '+(h?h.n:'un altro giocatore'))}
  if((!h||NET.now()-h.t>STALE)&&!document.hidden)tryHost()}
 function tryHost(){return NET.tx(`worlds/${WID}/host`,c=>(!c||NET.now()-c.t>STALE||c.uid===UID)?{uid:UID,n:MYNAME,t:NET.now()}:undefined)}
-function hostTick(){if(!MP)return;if(isHost){NET.update(`worlds/${WID}/host`,{t:NET.now()});if(++pruneN%15===0)NET.get(`worlds/${WID}/log`).then(l=>{if(!l)return;const up={},lim=NET.now()-90000;for(const k in l)if(!l[k]||!l[k].t||l[k].t<lim)up[k]=null;if(Object.keys(up).length)NET.update(`worlds/${WID}/log`,up)})}else checkHost()}
+function hostTick(){if(!MP)return;if(isHost){NET.update(`worlds/${WID}/host`,{t:NET.now()});if(++pruneN%15===0)NET.get(`worlds/${WID}/log`).then(l=>{if(!l)return;const up={},lim=NET.now()-90000;for(const k in l)if(!l[k]||!l[k].t||l[k].t<lim)up[k]=null;if(Object.keys(up).length)NET.update(`worlds/${WID}/log`,up)});if(pruneN%15===7)pruneChat()}else checkHost()}
+// ---------- chat tra giocatori dello stesso regno ----------
+const CHATMAX=60;let chat=[],chatSub=false,lastSend=0;
+function pruneChat(){NET.get(`worlds/${WID}/chat`).then(c=>{if(!c)return;const ks=Object.keys(c).sort();if(ks.length<=CHATMAX)return;const up={};for(const k of ks.slice(0,ks.length-CHATMAX))up[k]=null;NET.update(`worlds/${WID}/chat`,up)}).catch(()=>{})}
+function subChat(){if(chatSub)return;chatSub=true;chat=[];
+ const add=(k,v)=>{if(!v||!v.txt||chat.some(m=>m.k===k))return;chat.push({k,uid:v.uid,n:String(v.n||'Amico').slice(0,24),txt:String(v.txt).slice(0,200),t:v.t||0});chat.sort((a,b)=>a.t-b.t);if(chat.length>CHATMAX)chat.splice(0,chat.length-CHATMAX);emit('chat',chat[chat.length-1])};
+ if(NET.onLast)NET.onLast(`worlds/${WID}/chat`,40,add);else NET.onAdd(`worlds/${WID}/chat`,add)}
+const chatMsgs=()=>chat;
+/** Gli altri giocatori online adesso in questo regno (io escluso). */
+const othersOnline=()=>MP?Object.entries(online||{}).filter(([u,v])=>u!==UID&&v).map(([u,v])=>({uid:u,n:v.n||'Amico'})):[];
+function sendChat(txt){txt=String(txt||'').replace(/\s+/g,' ').trim().slice(0,200);if(!txt||!MP)return false;const now=Date.now();if(now-lastSend<800)return false;lastSend=now;
+ NET.push(`worlds/${WID}/chat`,{uid:UID,n:MYNAME||'Tu',txt,t:NET.now()});return true}
 function becomeHost(){isHost=true;NET.onDisc(`worlds/${WID}/host`);
  for(const v of S.vil){v.path=[];v.st='idle';v.tg=0;v.tm=0;v.inside=false;v.hidden=false;v.line=v.line||'';delete v.tx}
  for(const m of S.mil){m.path=[];m.cd=0;delete m.tx}for(const p of ents.pir){p.path=[];p.tg=0;p.cd=0;p.rp=0;p.dmg=p.dmg||6;delete p.tx}
@@ -123,7 +135,7 @@ async function enterWorld(w,fresh){
  WID=w;MP=true;inLobby=false;worldInfo=await NET.get(`worlds/${w}/info`);inviteCode=await NET.get(`worlds/${w}/invite`)||'';
  resetEnts();S.vil=[];S.mil=[];applyFull(st);happiness();emit('entered');
  joinT=NET.now();NET.set(`worlds/${WID}/online/${UID}`,{n:MYNAME,t:joinT});NET.onDisc(`worlds/${WID}/online/${UID}`);
- NET.on(`worlds/${WID}/online`,v=>{online=v||{}});
+ NET.on(`worlds/${WID}/online`,v=>{online=v||{};emit('online')});subChat();
  for(const part of ['core','b','nodes','map','u'])NET.on(`worlds/${WID}/s/${part}`,v=>{if(!isHost&&v!=null)applyPart(part,v)});
  NET.onAdd(`worlds/${WID}/log`,(k,v)=>onLog(v),joinT);
  NET.on(`worlds/${WID}/host`,h=>{hostInfo=h;checkHost()});
@@ -136,4 +148,4 @@ let netReady=false;const isNetReady=()=>netReady;
 async function initNet(){NET=window.__MOCKNET||await makeFB();UID=NET.uid;MYNAME=lsGet('rdm_name')||'';netReady=true;emit('lobby');return true}
 function netTick(dt){if(!MP||!isHost)return;uT-=dt;outT-=dt;if(uT<=0){uT=.6;syncUnits()}if(outT<=0){outT=1;syncOut(false)}}
 const netInfo=()=>({MP,isHost,UID,WID,online,hostInfo,worldInfo,MYNAME,NETOK});
-export { authInfo,googleSignIn,googleSignOut,isNetReady,MP,isHost,UID,MYNAME,WID,NETOK,inLobby,online,hostInfo,worldInfo,act,toast,announce,bcast,initNet,netTick,guestUpdate,listMyWorlds,setName,inviteFromUrl,createWorld,joinWorld,enterWorld,inviteLink,setInLobby,netInfo,lsGet,lsSet };
+export { chatMsgs,othersOnline,sendChat,authInfo,googleSignIn,googleSignOut,isNetReady,MP,isHost,UID,MYNAME,WID,NETOK,inLobby,online,hostInfo,worldInfo,act,toast,announce,bcast,initNet,netTick,guestUpdate,listMyWorlds,setName,inviteFromUrl,createWorld,joinWorld,enterWorld,inviteLink,setInLobby,netInfo,lsGet,lsSet };

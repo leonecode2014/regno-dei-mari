@@ -3,6 +3,7 @@ import { SidePanel } from './Panels';
 import { Lobby } from './Lobby';
 import { MapOverlay } from './MapOverlay';
 import { BattleViewer } from './BattleViewer';
+import { Chat } from './Chat';
 
 export default function App() {
   return (
@@ -11,6 +12,7 @@ export default function App() {
       <RaidBar />
       <SidePanel />
       <QuestBox />
+      <Chat />
       <PlaceHint />
       <BottomBar />
       <Toasts />

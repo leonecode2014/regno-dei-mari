@@ -7,7 +7,7 @@ import { toast, announce } from './net';
 
 export type UnitKey = 'fanti' | 'arcieri' | 'picchieri' | 'cavalieri' | 'catapulte';
 export type Army = Record<UnitKey, number>;
-export type CivKey = 'nord' | 'steppa' | 'oriente' | 'deserto';
+export type CivKey = 'nord' | 'steppa' | 'oriente' | 'deserto' | 'corsari';
 export type ProvType = 'villaggio' | 'citta' | 'capitale';
 type Res = Record<string, number>;
 
@@ -26,14 +26,15 @@ export const BEATS: Record<UnitKey, UnitKey[]> = {
 };
 
 export interface CivDef { the: string; of: string; n: string; leader: string; col: string; res: string; look: string; sail: string; mix: Partial<Army>; atk: number; walls: number; motto: string }
-export const CIV_KEYS: CivKey[] = ['nord', 'steppa', 'oriente', 'deserto'];
+export const CIV_KEYS: CivKey[] = ['nord', 'steppa', 'oriente', 'deserto', 'corsari'];
 export const CIVS: Record<CivKey, CivDef> = {
   nord: { the: 'Il Regno del Nord', of: 'del Regno del Nord', n: 'Regno del Nord', leader: 'Jarl Ragnvald', col: '#4d6f93', res: 'legna', look: 'nord', sail: '#d9dee3', mix: { fanti: .5, arcieri: .2, picchieri: .2, cavalieri: .1 }, atk: 1.1, walls: 1, motto: 'Guerrieri feroci con asce e scudi rotondi.' },
   steppa: { the: "L'Orda delle Steppe", of: "dell'Orda delle Steppe", n: 'Orda delle Steppe', leader: 'Khan Temur', col: '#6f8a3a', res: 'cibo', look: 'steppa', sail: '#e6d3a3', mix: { cavalieri: .5, arcieri: .35, fanti: .15 }, atk: 1.05, walls: .6, motto: 'Cavalieri velocissimi e arcieri a cavallo.' },
   oriente: { the: "L'Impero d'Oriente", of: "dell'Impero d'Oriente", n: "Impero d'Oriente", leader: 'Basileus Teodoro', col: '#7a3f8f', res: 'pietra', look: 'oriente', sail: '#e8c75a', mix: { picchieri: .4, arcieri: .3, fanti: .2, cavalieri: .1 }, atk: 1, walls: 1.6, motto: 'Mura possenti e falangi di picchieri.' },
   deserto: { the: 'Il Sultanato del Deserto', of: 'del Sultanato del Deserto', n: 'Sultanato del Deserto', leader: 'Sultano Al-Rashid', col: '#c4892a', res: 'oro', look: 'deserto', sail: '#f2ead8', mix: { cavalieri: .35, arcieri: .35, fanti: .2, picchieri: .1 }, atk: 1.08, walls: 1.2, motto: 'Ricchi mercanti e cavalleria leggera.' },
+  corsari: { the: 'La Fratellanza dei Corsari', of: 'della Fratellanza dei Corsari', n: 'Fratellanza dei Corsari', leader: 'Capitan Barbanera', col: '#3c3c46', res: 'cibo', look: 'pirata', sail: '#2a2a2a', mix: { fanti: .45, arcieri: .4, picchieri: .15 }, atk: 1, walls: .7, motto: "Le isole dell'arcipelago non hanno re, solo capitani. Conquista la Rocca e i pirati smetteranno di assaltare il tuo regno." },
 };
-export const RES_BONUS_TXT: Record<CivKey, string> = { nord: '+20% legna raccolta', steppa: '+20% cibo raccolto', oriente: '+20% pietra raccolta', deserto: '+20% oro raccolto' };
+export const RES_BONUS_TXT: Record<CivKey, string> = { nord: '+20% legna raccolta', steppa: '+20% cibo raccolto', oriente: '+20% pietra raccolta', deserto: '+20% oro raccolto', corsari: '+20% cibo raccolto e niente più grandi assalti pirati' };
 
 export interface Prov { id: number; civ: CivKey; name: string; type: ProvType; x: number; y: number; owner: 'civ' | 'me'; loss: number; since?: number; plunder?: number }
 export interface CivState { anger: number; peace: number; defeated: boolean; str: number }
@@ -48,7 +49,13 @@ const LAYOUT: [CivKey, string, ProvType, number, number][] = [
   ['steppa', 'Kara-Su', 'villaggio', 71, 13], ['steppa', 'Ulan-Tal', 'villaggio', 84, 20], ['steppa', 'Saray-Bek', 'citta', 74, 28], ['steppa', 'Altan-Ordu', 'capitale', 90, 9],
   ['oriente', 'Pyrgos', 'villaggio', 58, 36], ['oriente', 'Kalamos', 'villaggio', 73, 42], ['oriente', 'Neapolis Aurea', 'citta', 62, 47], ['oriente', 'Porfirogenita', 'capitale', 87, 36],
   ['deserto', 'Wadi Sabil', 'villaggio', 48, 55], ['deserto', 'Qasr al-Ramal', 'villaggio', 64, 60], ['deserto', 'Bab al-Nur', 'citta', 78, 55], ['deserto', 'Madinat al-Shams', 'capitale', 92, 61],
+  // l'Arcipelago: isole in mare aperto, più vicine al tuo regno (id 17-23)
+  ['corsari', 'Isola dei Gabbiani', 'villaggio', 25, 47], ['corsari', 'Scoglio Nero', 'villaggio', 5, 40], ['corsari', 'Isola delle Perle', 'villaggio', 28, 63],
+  ['corsari', 'Isola dei Venti', 'villaggio', 23, 14], ['corsari', 'Porto Franco', 'citta', 19, 31], ['corsari', 'Isola Smeraldo', 'citta', 6, 22],
+  ['corsari', 'Rocca dei Corsari', 'capitale', 8, 7],
 ];
+/** Le province che stanno su un'isola dell'arcipelago. */
+export const isIsland = (p: { civ: CivKey }) => p.civ === 'corsari';
 export const HOME = { x: 13, y: 58 };
 const GARR: Record<ProvType, number> = { villaggio: 14, citta: 28, capitale: 52 };
 const WALLS: Record<ProvType, number> = { villaggio: 0, citta: 320, capitale: 750 };
@@ -59,14 +66,24 @@ export const TYPE_N: Record<ProvType, string> = { villaggio: 'Villaggio', citta:
 const S = () => E.S as any;
 export const emptyArmy = (): Army => ({ fanti: 0, arcieri: 0, picchieri: 0, cavalieri: 0, catapulte: 0 });
 export const total = (a: Partial<Army>) => UNIT_KEYS.reduce((s, k) => s + (a[k] || 0), 0);
-export const land = (): Land | null => S().land || null;
+export const land = (): Land | null => { const L = S().land as Land | undefined; if (!L) return null; if (L.civs && !L.civs.corsari) migrateLand(); return L; };
 
 export function initLand(): void {
   const s = S(); if (s.land) return;
   const civs = {} as Record<CivKey, CivState>;
-  CIV_KEYS.forEach((k, i) => { civs[k] = { anger: 0, peace: 0, defeated: false, str: 1 + i * .1 }; });
+  CIV_KEYS.forEach((k, i) => { civs[k] = { anger: 0, peace: 0, defeated: false, str: civStr0(k, i) }; });
   s.land = { t0: s.t, civs, prov: LAYOUT.map(([civ, name, type, x, y], i) => ({ id: i + 1, civ, name, type, x, y, owner: 'civ', loss: 0 })), tribT: 0 } as Land;
   ensureArmy();
+}
+// i corsari sono il bersaglio più facile: le isole sono il primo passo
+const civStr0 = (k: CivKey, i: number) => k === 'corsari' ? .8 : 1 + i * .1;
+/** Salvataggi vecchi: aggiunge l'arcipelago e le civiltà mancanti senza toccare il resto. */
+export function migrateLand(): void {
+  const L = S().land as Land | undefined; if (!L || !L.civs) return;
+  CIV_KEYS.forEach((k, i) => { if (!L.civs[k]) L.civs[k] = { anger: 0, peace: 0, defeated: false, str: civStr0(k, i) }; });
+  if (!Array.isArray(L.prov)) return;
+  LAYOUT.forEach(([civ, name, type, x, y], i) => { if (!L.prov.some(p => p.id === i + 1)) L.prov.push({ id: i + 1, civ, name, type, x, y, owner: 'civ', loss: 0 }); });
+  L.prov.sort((a, b) => a.id - b.id);
 }
 export function ensureArmy(): void {
   const s = S(); s.army = Object.assign(emptyArmy(), s.army || {}); s.armyQ = s.armyQ || []; s.camp = s.camp || []; s.reports = s.reports || [];
@@ -208,6 +225,7 @@ function resolve(c: Camp): void {
 // ---------- tempo che passa ----------
 export function updateLand(dt: number): void {
   const s = S(); if (s.flags.terraferma && !s.land) initLand(); const L = land(); if (!L) return; ensureArmy();
+  if (!L.civs.corsari || L.prov.length < LAYOUT.length) migrateLand();
   if (s.armyQ.length && caserme().length) {
     const q = s.armyQ[0]; q.t -= dt * caserme().length;
     if (q.t <= 0) { s.armyQ.shift(); s.army[q.u as UnitKey]++; if (!s.armyQ.length) toast('⚔️ Addestramento completato: l\'esercito è pronto', 'good'); }
@@ -254,6 +272,8 @@ export function pickRaider(): { who: string; look: string; name: string; of: str
       return { who: k, look: CIVS[k].look, name: CIVS[k].the, of: CIVS[k].of, sail: CIVS[k].sail, emb: CIVS[k].col, mult: 1 + Math.min(1.5, c.anger * .12) * c.str / 1.2 };
     }
   }
+  // sconfitta la Fratellanza restano solo pochi pirati sbandati
+  if (L && L.civs.corsari && L.civs.corsari.defeated) return { who: 'pirati', look: 'pirata', name: 'I pirati sbandati', of: 'dei pirati sbandati', sail: '#5a5048', emb: '#e8e0d0', mult: .45 };
   return { who: 'pirati', look: 'pirata', name: 'I pirati', of: 'dei pirati', sail: '#2a2a2a', emb: '#e8e0d0', mult: 1 };
 }
 export function raidRepelled(who: string): void { const L = land(); if (L && who in CIVS) L.civs[who as CivKey].anger = Math.max(0, L.civs[who as CivKey].anger - 1); }
