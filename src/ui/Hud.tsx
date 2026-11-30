@@ -61,7 +61,7 @@ export function BottomBar() {
       <button onClick={() => { Net.act('vil'); uiBump(); }}>👶<span className="lbl"> Abitante</span></button>
       <button className="alt" onClick={() => toggle('people')}>👥<span className="lbl"> Abitanti</span></button>
       <button className="alt" onClick={() => toggle('friends')}>🤝<span className="lbl"> Amici</span></button>
-      {E.S && E.S.flags && E.S.flags.terraferma && <button onClick={() => { stopPlacing(); openMap(); }}>🗺️<span className="lbl"> Mappa</span></button>}
+      {E.S && E.S.flags && (E.S.flags.terraferma || E.S.land) && <button onClick={() => { stopPlacing(); openMap(); }}>🗺️<span className="lbl"> Mappa</span></button>}
       {!Net.MP && <button className="alt" onClick={() => { const s = E.speed === 1 ? 2 : E.speed === 2 ? 4 : 1; E.setSpeed(s); setSp(s); }}>▶ x{E.speed}</button>}
       <button className="alt" onClick={() => toggle('menu')} aria-label="Menu">☰</button>
     </div>

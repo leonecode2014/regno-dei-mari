@@ -167,11 +167,11 @@ function InfoPanel() {
               <div className="row"><button disabled={cur >= max} onClick={() => act('train', { bid })}>Addestra miliziano <Cost c={{ cibo: 30, oro: 15 }} /></button></div>
               {b.q.length > 0 && <small>In addestramento: {b.q.length} (prossimo tra {fmtT(b.q[0])})</small>}</>); })()}
           {d.train && (
-            <><h3 style={{ fontSize: 15, marginTop: 10 }}>Esercito per la Terraferma</h3>
-              {S.flags.terraferma ? (
+            <><h3 style={{ fontSize: 15, marginTop: 10 }}>Esercito di conquista</h3>
+              {S.land ? (
                 <><div style={{ fontSize: 13 }}>{UNIT_KEYS.map((k) => <span key={k} style={{ marginRight: 8, whiteSpace: 'nowrap' }}>{UNITS[k].ic} {(S.army || {})[k] || 0}</span>)}<br />Soldati: {armyUsed()}/{armyCap()}</div>
                   <div className="row"><button onClick={() => openMap('army')}>🗺️ Recluta e conquista</button></div></>
-              ) : <p style={{ fontSize: 13 }}>Prima scopri la Terraferma con la spedizione «Rotta verso l'ignoto» dal Porto.</p>}</>
+              ) : <p style={{ fontSize: 13 }}>Costruisci un Porto: le navi ti porteranno all'Arcipelago dei Corsari.</p>}</>
           )}
           {d.port && (
             <><h3 style={{ fontSize: 15, marginTop: 10 }}>Spedizioni</h3>

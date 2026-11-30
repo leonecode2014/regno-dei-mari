@@ -93,7 +93,7 @@ usato altrove, il gioco passa a quell'account e porta con sé i regni dell'ospit
 Richiede il provider Google attivo in Firebase → Authentication e il dominio del sito tra i "Domini autorizzati".
 
 ## Arcipelago dei Corsari
-Sette isole nel mare a ovest della Terraferma (4 villaggi, 2 città, la Rocca dei Corsari come capitale), più vicine al tuo regno
+Sette isole nel mare a ovest della Terraferma, visibili sulla 🗺️ Mappa appena costruisci un Porto (la Terraferma resta nella nebbia finché non la scopri) (4 villaggi, 2 città, la Rocca dei Corsari come capitale), più vicine al tuo regno
 e con guarnigioni più deboli: sono il primo bersaglio ideale. Conquistata la Rocca, la Fratellanza è sottomessa: +20% cibo e
 gli assalti dei pirati diventano piccole scorrerie. I salvataggi esistenti ricevono le isole in automatico.
 

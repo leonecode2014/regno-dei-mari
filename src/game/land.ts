@@ -56,6 +56,9 @@ const LAYOUT: [CivKey, string, ProvType, number, number][] = [
 ];
 /** Le province che stanno su un'isola dell'arcipelago. */
 export const isIsland = (p: { civ: CivKey }) => p.civ === 'corsari';
+/** Una provincia è sulla mappa se è un'isola oppure se la Terraferma è già stata scoperta. */
+export const known = (p: { civ: CivKey }) => isIsland(p) || !!(E.S as any).flags.terraferma;
+export const hasPorto = () => (E.S as any).b.some((b: any) => b.t === 'porto' && E.ok(b));
 export const HOME = { x: 13, y: 58 };
 const GARR: Record<ProvType, number> = { villaggio: 14, citta: 28, capitale: 52 };
 const WALLS: Record<ProvType, number> = { villaggio: 0, citta: 320, capitale: 750 };
@@ -125,6 +128,7 @@ export function garrison(p: Prov): Army {
 export const wallsOf = (p: Prov) => Math.round(WALLS[p.type] * CIVS[p.civ].walls * Math.min(1.6, growth()));
 export function provLock(p: Prov): string {
   const L = land()!; if (p.owner === 'me') return 'Già tua';
+  if (!known(p)) return "Terra ancora ignota: scoprila con la spedizione «Rotta verso l'ignoto»";
   if (L.civs[p.civ].peace > S().t) return 'Sei in pace con questa civiltà';
   if (p.type === 'capitale' && L.prov.some(q => q.civ === p.civ && q.type !== 'capitale' && q.owner !== 'me')) return 'Conquista prima le altre province di ' + CIVS[p.civ].n;
   return '';
@@ -224,7 +228,12 @@ function resolve(c: Camp): void {
 
 // ---------- tempo che passa ----------
 export function updateLand(dt: number): void {
-  const s = S(); if (s.flags.terraferma && !s.land) initLand(); const L = land(); if (!L) return; ensureArmy();
+  const s = S();
+  if (!s.land && (s.flags.terraferma || hasPorto())) {
+    initLand();
+    if (!s.flags.terraferma) announce(`<h2>Vele all'orizzonte!</h2><p>Dal nuovo Porto le vedette avvistano a ovest l'<b>Arcipelago dei Corsari</b>: sette isole governate da Capitan Barbanera.</p><p>Addestra un esercito in <b>Caserma</b> e apri la <b>🗺️ Mappa</b> per conquistarle. La Terraferma oltre le isole è ancora ignota: la scoprirai con la spedizione «Rotta verso l'ignoto».</p>`);
+  }
+  const L = land(); if (!L) return; ensureArmy();
   if (!L.civs.corsari || L.prov.length < LAYOUT.length) migrateLand();
   if (s.armyQ.length && caserme().length) {
     const q = s.armyQ[0]; q.t -= dt * caserme().length;
