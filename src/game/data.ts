@@ -28,6 +28,8 @@ export const BD={
  miniera:{n:"Miniera d'oro",ic:'O',cat:'prod',cost:{legna:100,pietra:50},time:40,minTH:2,max:[0,0,1,2,3,4],hp:220,job:'minatore',prod:{oro:.11},d:'Il minatore estrae oro dalle viscere dell\'isola.'},
  torre:{n:'Torre degli arcieri',ic:'A',cat:'dif',cost:{legna:80,pietra:60},time:40,minTH:2,max:[0,0,2,3,5,7],hp:260,def:{r:4.8,dmg:9,rate:1.1},d:'Un arciere colpisce i nemici entro 4-5 caselle.'},
  mura:{n:'Palizzata',ic:'#',cat:'dif',cost:{legna:8},time:3,minTH:2,max:[0,0,30,50,80,110],hp:180,light:1,multi:1,d:'Blocca il passaggio dei nemici. Dal liv. 2 diventa muro di pietra.'},
+ cannone:{n:'Cannone',ic:'B',cat:'dif',cost:{legna:120,pietra:100,oro:60},time:50,minTH:3,max:[0,0,0,1,2,3],hp:320,def:{r:6.4,dmg:20,rate:3.2,splash:1.25},d:'Spara palle di ferro molto lontano: colpisce tutti i nemici vicini al punto d\'impatto. Ricarica lenta.'},
+ trincea:{n:'Trincea',ic:'=',cat:'dif',cost:{legna:6,pietra:2},time:4,minTH:2,max:[0,0,15,25,40,60],hp:999,light:1,multi:1,trench:1,d:'Fossato con pali appuntiti: gli invasori la attraversano lentamente e si feriscono. Gli abitanti ci passano senza problemi.'},
  caserma:{n:'Caserma',ic:'K',cat:'dif',cost:{legna:150,pietra:80},time:60,minTH:3,max:[0,0,0,1,1,2],hp:320,train:1,d:'Addestra la milizia che difende il villaggio.'},
  piattaforma:{n:'Piattaforma di assi',ic:'≡',cat:'esp',cost:{assi:8},time:4,minTH:1,max:[0,999,999,999,999,999],tile:1,multi:1,d:'Allarga l\'isola sul mare. Regge solo edifici leggeri (case, mura, capanne).'},
  terrapieno:{n:'Terrapieno di pietra',ic:'▲',cat:'esp',cost:{pietra:25},time:8,minTH:3,max:[0,999,999,999,999,999],tile:1,multi:1,d:'Trasforma una piattaforma in terra solida per edifici pesanti.'},

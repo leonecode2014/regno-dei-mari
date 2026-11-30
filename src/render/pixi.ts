@@ -149,6 +149,11 @@ const ANIM = {
     else if (b.lv === 2) { const a = P(b.x + .5, b.y + .5, 50); personAt(a[0], a[1] + 3, 'arciere', { tool: 'bow', hair: '#5a3a1a', role: 'arciere', seed: b.id }); flagAt(b.x + .62, b.y + .62, 50, BLUE, b.id) }
   },
   caserma(b) { flagAt(b.x + .5, b.y + .5, 20, BLUE, b.id) },
+  cannone(b) {
+    const F = BD.cannone.def; const since = F.rate - (b.cd || 0); // secondi dall'ultimo colpo
+    if (since >= 0 && since < .35 && E.raid.active) { const m = P(b.x + .3, b.y + .86, (b.lv >= 2 ? 9 : 6) + 12); lightAt(m[0], m[1], 26, .9 * (1 - since / .35)); const sp = pools.obj.get(tx(A.puffTex())); sp.anchor.set(.5); sp.position.set(m[0] - since * 30, m[1] - since * 20); sp.scale.set((5 + since * 30) * 3.2 / (24 * A.SC)); sp.tint = 0xdedad0; sp.alpha = .8 * (1 - since / .35) }
+    if (b.lv >= 3) flagAt(b.x + .74, b.y + .2, 9, BLUE, b.id);
+  },
   miniera(b) { const l = P(b.x + .32, b.y + .94); putA(pools.obj, A.lanternTex(), l[0], l[1]); lightAt(l[0] + 2, l[1] - 13, 16, .5) },
 };
 
@@ -229,13 +234,18 @@ export function renderFrame(dt) {
     else { const s = P(o.x, o.y); const pm = (o.path && o.path.length > 0) || o.mv; const lk = o.look && A.LOOK[o.look] ? o.look : 'pirata'; personAt(s[0], s[1], lk, { role: lk === 'pirata' ? 'pirata' : 'soldato', seed: o.id, ph: pm ? (o.ph || 0) : time * 5, moving: pm, work: !pm, tool: 'sword', flip: o.dir < 0, skin: lk === 'pirata' ? '#c98d62' : A.SKIN[o.id % 6], hair: '#1e140c' }); bar(s[0], s[1] - 34, o.hp / o.max, 0xe04030) }
   }
   const rb = E.raid.boat; if (rb) { const k = E.raid.active ? 1 : rb.k; const x = rb.x0 + (rb.x1 - rb.x0) * k, y = rb.y0 + (rb.y1 - rb.y0) * k; const s = P(x, y); shipAt(s[0], s[1] + Math.sin(time * 1.8) * 2, 1.25, rb.sail || '#2a2a2a', rb.emb || '#e8e0d0') }
-  for (const p of E.ents.proj) { const k = p.t / p.dur, a = P(p.x0, p.y0, p.z0), b = P(p.x1, p.y1, 10); const x = a[0] + (b[0] - a[0]) * k, y = a[1] + (b[1] - a[1]) * k - Math.sin(k * Math.PI) * 16; const s = pools.obj.get(Texture.WHITE); s.tint = 0x3a2a1a; s.anchor.set(1, .5); s.position.set(x, y); s.width = 7; s.height = 1.5; s.rotation = Math.atan2(b[1] - a[1], b[0] - a[0]) }
+  for (const p of E.ents.proj) {
+    const k = p.t / p.dur, a = P(p.x0, p.y0, p.z0), b = P(p.x1, p.y1, p.ball ? 4 : 10); const x = a[0] + (b[0] - a[0]) * k, y = a[1] + (b[1] - a[1]) * k - Math.sin(k * Math.PI) * (p.ball ? 46 : 16);
+    if (p.ball) { const s = pools.obj.get(tx(A.puffTex())); s.anchor.set(.5); s.position.set(x, y); s.scale.set(3.4 * 3.2 / (24 * A.SC)); s.tint = 0x141416; s.alpha = 1; continue }
+    const s = pools.obj.get(Texture.WHITE); s.tint = 0x3a2a1a; s.anchor.set(1, .5); s.position.set(x, y); s.width = 7; s.height = 1.5; s.rotation = Math.atan2(b[1] - a[1], b[0] - a[0])
+  }
+  for (const f of E.ents.fx) if (f.boom) { const k = f.t / f.d, s = P(f.x, f.y, 4); lightAt(s[0], s[1], 30, (1 - k) * .9); for (let i = 0; i < 5; i++) { const a2 = i * 1.26 + f.x; const sp = pools.obj.get(tx(A.puffTex())); sp.anchor.set(.5); sp.position.set(s[0] + Math.cos(a2) * k * 16, s[1] - 6 + Math.sin(a2) * k * 7 - k * 10); sp.scale.set((6 + k * 12) * 3.2 / (24 * A.SC)); sp.tint = i % 2 ? 0xff9a30 : 0x8a8478; sp.alpha = (1 - k) * .85 } }
   // nuvole e gabbiani
   for (let i = 0; i < 3; i++) { const t2 = time * .015 + i * .33; const s = P(-10 + ((t2 % 1) * (N + 20)), N * (.2 + .3 * i)); putA(pools.sky, A.cloudTex(), s[0], s[1]) }
   for (let i = 0; i < 4; i++) { const a = time * .12 + i * 1.7; const s = P(N / 2 + Math.cos(a) * (12 + i * 2), N / 2 + Math.sin(a) * (10 + i * 3)); putA(pools.sky, A.gullTex(Math.floor(time * 6 + i) % 3), s[0], s[1] - 90) }
   drawGhost();
   nightRect.width = W; nightRect.height = H; nightRect.alpha = NIGHT * .5; nightRect.visible = NIGHT > 0;
-  for (const f of E.ents.fx) { const s = P(f.x, f.y, 32 + f.t * 22); const t = textPool.get(f.txt, f.c, 12); t.position.set(s[0], s[1]); t.alpha = 1 - f.t / f.d }
+  for (const f of E.ents.fx) { if (f.boom) continue; const s = P(f.x, f.y, 32 + f.t * 22); const t = textPool.get(f.txt, f.c, 12); t.position.set(s[0], s[1]); t.alpha = 1 - f.t / f.d }
   for (const p of Object.values(pools)) p.end(); textPool.end();
 }
 function drawGhost() {

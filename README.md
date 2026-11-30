@@ -100,3 +100,8 @@ gli assalti dei pirati diventano piccole scorrerie. I salvataggi esistenti ricev
 ## Chat del regno
 Quando nel tuo regno c'è almeno un altro giocatore online compare il pulsante 💬 Chat (in basso a sinistra, a destra su telefono).
 I messaggi arrivano a tutti i giocatori del regno, con anteprima e contatore dei non letti; il custode tiene gli ultimi 60.
+
+## Nuove difese
+- **Cannone** (Palazzo liv. 3, fino a 3): gittata lunghissima, ricarica lenta, la palla esplode e ferisce tutti gli invasori vicini.
+- **Trincea** (Palazzo liv. 2, tante come le palizzate): fossato con pali appuntiti. Gli invasori la attraversano a un terzo della velocità
+  e perdono vita a ogni passo; gli abitanti ci passano normalmente. Mettila davanti a torri e cannoni.

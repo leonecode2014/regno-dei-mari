@@ -58,7 +58,7 @@ const tile=(x,y)=>inMap(x,y)?S.tiles[y*N+x]:T.W;
 const isLand=(x,y)=>{const t=tile(x,y);return t!==T.W};
 const bById=id=>S.b.find(b=>b.id===id);
 const nById=id=>S.nodes.find(n=>n.id===id);
-function walkable(x,y){if(!inMap(x,y)||S.tiles[y*N+x]===T.W||nodeAt[y*N+x])return false;const o=occ[y*N+x];if(!o)return true;const b=bById(o);return b&&b.t==='mura'&&b.dmg}
+function walkable(x,y){if(!inMap(x,y)||S.tiles[y*N+x]===T.W||nodeAt[y*N+x])return false;const o=occ[y*N+x];if(!o)return true;const b=bById(o);return b&&((b.t==='mura'&&b.dmg)||b.t==='trincea')}
 const pal=()=>S.b.find(b=>b.t==='palazzo');
 const pl=()=>pal().lv;
 function countB(t,doneOnly){return S.b.filter(b=>b.t===t&&(!doneOnly||(b.build<=0||b.up))).length}
@@ -73,7 +73,7 @@ function pay(c){for(const r in c)S.res[r]-=c[r]}
 function upCost(b){if(b.t==='palazzo')return TH_UP[b.lv+1]?TH_UP[b.lv+1].cost:null;const d=BD[b.t],o={};for(const r in d.cost)o[r]=Math.round(d.cost[r]*Math.pow(1.8,b.lv));return o}
 function upTime(b){return b.t==='palazzo'?(TH_UP[b.lv+1]||{}).time:Math.round(BD[b.t].time*Math.pow(1.6,b.lv))}
 const maxHp=b=>Math.round((BD[b.t].hp||100)*(1+.5*(b.lv-1)));
-const maxLv=b=>b.t==='palazzo'?5:(b.t==='mura'?3:Math.min(3,pl()));
+const maxLv=b=>b.t==='palazzo'?5:(b.t==='mura'?3:b.t==='trincea'?2:Math.min(3,pl()));
 
 function addBuilding(t,x,y,lv=1,done=false){
  const d=BD[t];const b={id:S.idc++,t,x,y,lv,hp:0,build:done?0:d.time,tot:d.time,up:false,dmg:false,worker:0,stock:0,cd:0,ship:null,q:[],vq:[]};
@@ -251,7 +251,7 @@ function scheduleRaid(dt){
 function shoreLand(x,y){return !!adj(x,y,(X,Y)=>inMap(X,Y)&&S.tiles[Y*N+X]===T.W)}
 function startRaid(){
  const lv=pl(),rm=raid.mult||1,n=Math.min(28,Math.round((2+lv*2+S.raids*1)*Math.min(1.6,rm)));
- raid.active=true;raid.t=0;raid.lost={};raid.killed=0;raid.destroyed=0;raid.total=S.b.filter(b=>!BD[b.t].tile&&b.t!=='mura').length;
+ raid.active=true;raid.t=0;raid.lost={};raid.killed=0;raid.destroyed=0;raid.total=S.b.filter(b=>!BD[b.t].tile&&b.t!=='mura'&&!BD[b.t].trench).length;
  const [lx,ly]=raid.boat.land;
  for(let i=0;i<n;i++){const hp=Math.round((40+lv*14+S.raids*4)*Math.sqrt(rm));ents.pir.push({look:raid.look||'pirata',id:S.idc++,x:lx+.5+(Math.random()-.5)*.5,y:ly+.5+(Math.random()-.5)*.5,hp,max:hp,dmg:5+lv*1.5,path:[],tg:0,cd:0,ph:Math.random()*6,rp:Math.random()})}
  toast((raid.rname||'I pirati')+(raid.who&&raid.who!=='pirati'?' è sbarcato':' sono sbarcati')+'! Gli abitanti si rifugiano nel palazzo.','bad');
@@ -263,12 +263,14 @@ function updPirate(p,dt){
  if(m){if(p.cd<=0){p.cd=1;m.hp-=p.dmg;hitFx(m.x,m.y)}return}
  let b=p.tg&&bById(p.tg);
  if(!b||b.dmg){p.tg=0;b=null;p.rp-=dt;if(p.rp>0&&!p.path.length)return;p.rp=.8;
-  const path=bfs(Math.floor(p.x),Math.floor(p.y),adjB(x=>!x.dmg&&!BD[x.t].tile));
+  const path=bfs(Math.floor(p.x),Math.floor(p.y),adjB(x=>!x.dmg&&!BD[x.t].tile&&!BD[x.t].trench));
   if(!path){p.flee=true;return}p.path=path;const end=path.length?path[path.length-1]:[Math.floor(p.x),Math.floor(p.y)];
   const a=adj(end[0],end[1],(X,Y)=>{const o=bAt(X,Y);return o&&!o.dmg});if(a)p.tg=occ[a[1]*N+a[0]];return}
- if(p.path.length){moveAlong(p,dt,1.5);return}
+ if(p.path.length){const tr=trenchAt(p);if(tr)p.hp-=dt*(2.5+2*tr.lv);moveAlong(p,dt,tr?.5:1.5);return}
  if(p.cd<=0){p.cd=1;b.hp-=p.dmg*1.2;hitFx(b.x+.5,b.y+.5);if(b.hp<=0)destroyB(b,p)}
 }
+// trincea sotto i piedi di un invasore (rallenta e ferisce)
+function trenchAt(u){const X=Math.floor(u.x),Y=Math.floor(u.y);if(!inMap(X,Y))return null;const o=occ[Y*N+X];if(!o)return null;const b=bById(o);return b&&b.t==='trincea'&&!(b.build>0&&!b.up)?b:null}
 function destroyB(b,p){
  b.hp=0;b.dmg=true;if(b.build>0&&!b.up)b.build=b.build;releaseWorker(b);
  if(b.t!=='mura'){raid.destroyed++;let txt=[];for(const r of ['legna','pietra','cibo','oro']){const s=Math.floor(S.res[r]*.07);if(s>0){S.res[r]-=s;raid.lost[r]=(raid.lost[r]||0)+s;txt.push('-'+s+RI[r])}}if(txt.length)fx(b.x+.5,b.y+.5,txt.join(' '),'#ff8a6a')}
@@ -278,7 +280,9 @@ function defend(dt){
  for(const b of S.b){const d=BD[b.t];if(!d.def||b.dmg||(b.build>0&&!b.up&&b.t!=='palazzo'))continue;
   b.cd-=dt;if(b.cd>0)continue;const w=d.w||1,cx=b.x+w/2,cy=b.y+(d.h||1)/2,F=d.def;const r=F.r+(b.lv-1)*.4;
   let best=null,bd=1e9;for(const p of ents.pir){const dd=Math.hypot(p.x-cx,p.y-cy);if(dd<r&&dd<bd){bd=dd;best=p}}
-  if(best){b.cd=F.rate;const dmg=F.dmg*(1+.45*(b.lv-1));ents.proj.push({x0:cx,y0:cy,z0:b.t==='torre'?50:30,x1:best.x,y1:best.y,t:0,dur:.35,tg:best.id,dmg})}}
+  if(best){b.cd=F.rate;const dmg=F.dmg*(1+.45*(b.lv-1));
+   if(F.splash)ents.proj.push({x0:cx-.25,y0:cy+.3,z0:18,x1:best.x,y1:best.y,t:0,dur:.8,tg:best.id,dmg,ball:1,splash:F.splash+(b.lv-1)*.15});
+   else ents.proj.push({x0:cx,y0:cy,z0:b.t==='torre'?50:30,x1:best.x,y1:best.y,t:0,dur:.35,tg:best.id,dmg})}}
 }
 function updMil(m,dt){
  m.cd-=dt;let t=null,bd=1e9;for(const p of ents.pir){const d=Math.hypot(p.x-m.x,p.y-m.y);if(d<9&&d<bd){bd=d;t=p}}
@@ -321,7 +325,7 @@ function events(){
  const ev=pick(['raccolto','festa','incendio','pellegrini','mercante','tempesta']);
  if(ev==='raccolto'){const g=addRes('cibo',120);toast(`🌾 Raccolto abbondante! +${g} cibo`,'good')}
  if(ev==='festa'){S.festa=120;toast('🎶 Un menestrello è arrivato al villaggio: festa per 2 minuti! (+12 felicità)','good')}
- if(ev==='incendio'){const c=S.b.filter(b=>ok(b)&&b.t!=='palazzo'&&b.t!=='mura');if(c.length){const b=pick(c);b.hp=Math.round(b.hp*.5);toast(`🔥 Un incendio ha danneggiato: ${BD[b.t].n}`,'bad');fx(b.x+.5,b.y+.5,'🔥','#fff')}}
+ if(ev==='incendio'){const c=S.b.filter(b=>ok(b)&&b.t!=='palazzo'&&b.t!=='mura'&&b.t!=='trincea');if(c.length){const b=pick(c);b.hp=Math.round(b.hp*.5);toast(`🔥 Un incendio ha danneggiato: ${BD[b.t].n}`,'bad');fx(b.x+.5,b.y+.5,'🔥','#fff')}}
  if(ev==='pellegrini'){if(S.vil.length<popCap()){spawnVillager();toast('🧳 Un pellegrino ha deciso di restare nel tuo regno!','good')}else{addRes('oro',30);toast('🧳 Dei pellegrini di passaggio lasciano un\'offerta: +30 oro','good')}}
  if(ev==='mercante'){const g=addRes('oro',rnd(20,50));toast(`⛵ Un mercante esotico paga dazio al tuo porto: +${g} oro`,'good')}
  if(ev==='tempesta'){const g=Math.floor(S.res.legna*.08);S.res.legna-=g;toast(`🌧 Una tempesta ha bagnato le cataste: -${g} legna`,'bad')}
@@ -342,7 +346,9 @@ function update(dt){
  for(const v of S.vil)updVillager(v,dt);
  if(!raid.active)for(const m of S.mil)updMil(m,dt);
  scheduleRaid(dt);combat(dt);events();updateLand(dt);
- for(const p of ents.proj){p.t+=dt;if(p.t>=p.dur&&!p.done){p.done=1;const t=ents.pir.find(x=>x.id===p.tg);if(t){t.hp-=p.dmg;hitFx(t.x,t.y)}}}
+ for(const p of ents.proj){p.t+=dt;if(p.t>=p.dur&&!p.done){p.done=1;
+  if(p.splash){let n=0;for(const t of ents.pir){const d=Math.hypot(t.x-p.x1,t.y-p.y1);if(d<p.splash){t.hp-=p.dmg*(d<.5?1:.65);n++}}ents.fx.push({x:p.x1,y:p.y1,txt:n>1?'BUM! ×'+n:'BUM!',c:'#ffb040',t:0,d:.9});ents.fx.push({x:p.x1,y:p.y1,txt:'',c:'',t:0,d:.5,boom:1})}
+  else{const t=ents.pir.find(x=>x.id===p.tg);if(t){t.hp-=p.dmg;hitFx(t.x,t.y)}}}}
  ents.proj=ents.proj.filter(p=>!p.done);
  for(const f of ents.fx)f.t+=dt;ents.fx=ents.fx.filter(f=>f.t<f.d);
  questT-=dt;if(questT<=0){questT=.5;checkQuest()}
