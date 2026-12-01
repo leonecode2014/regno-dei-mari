@@ -105,3 +105,7 @@ I messaggi arrivano a tutti i giocatori del regno, con anteprima e contatore dei
 - **Cannone** (Palazzo liv. 3, fino a 3): gittata lunghissima, ricarica lenta, la palla esplode e ferisce tutti gli invasori vicini.
 - **Trincea** (Palazzo liv. 2, tante come le palizzate): fossato con pali appuntiti. Gli invasori la attraversano a un terzo della velocità
   e perdono vita a ogni passo; gli abitanti ci passano normalmente. Mettila davanti a torri e cannoni.
+
+## Cancello
+Si costruisce sopra un pezzo di palizzata (lo sostituisce, Palazzo liv. 2). Gli abitanti e la milizia ci passano, gli invasori no:
+devono abbatterlo. Liv. 2: due arcieri sulle torrette. Liv. 3: anche un cannone sopra la porta (danno ad area).

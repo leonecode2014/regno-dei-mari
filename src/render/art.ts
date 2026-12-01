@@ -226,9 +226,39 @@ const DRAW={
   const n=b.lv>=2?6:4;for(let k=0;k<n;k++){const t=(k+.5)/n;for(const side of [0,1]){const bx=side?.9:.1+t*.8,by=side?.1+t*.8:.9;const a=P(bx,by,0),tip=P(bx+(side?.08:0),by+(side?0:.08),12);
    ctx.strokeStyle='#3a2412';ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(tip[0],tip[1]);ctx.stroke();ctx.strokeStyle='#a8743f';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(tip[0],tip[1]);ctx.stroke();
    ctx.fillStyle='#e0c89a';ctx.beginPath();ctx.arc(tip[0],tip[1],.9,0,7);ctx.fill()}}},
+ cancello(b){const m=b.mask||0;
+  // orientamento: segue la palizzata (mura a est/ovest -> porta lungo x, altrimenti lungo y)
+  const ax=(m&2||m&4)?1:(m&1||m&8)?0:1;
+  const B=(u,v,wu,wv,h,col,z,top,tex)=>ax?box(u,v,wu,wv,h,col,z,top,tex):box(v,u,wv,wu,h,col,z,top,tex);
+  const Q=(u,v,z=0)=>ax?P(u,v,z):P(v,u,z);
+  const st=b.lv>=2,t=.34,lo=.5-t/2;const H=st?30:22,ph=st?H+8:H+4;
+  const wood='#7a4f2a',stone=b.lv===3?'#c9bea4':C.st2;
+  // ombra a terra e soglia di terra battuta
+  poly([Q(.12,lo-.05),Q(.88,lo-.05),Q(.88,lo+t+.05),Q(.12,lo+t+.05)],'rgba(110,84,52,.55)');
+  // pilastro/torretta sinistro
+  const post=(u)=>{if(st){B(u,lo-.06,.22,t+.12,ph,stone,0,null,'stone');const c=Q(u,lo-.06,ph);crenel(ax?u:lo-.06,ax?lo-.06:u,ax?.22:t+.12,ax?t+.12:.22,ph,stone,.09)}
+   else{B(u,lo-.02,.16,t+.04,ph,wood,0,null,'wood');const tp=Q(u+.08,lo+t/2,ph);ctx.fillStyle='#5a3a1c';ctx.beginPath();ctx.moveTo(tp[0]-5,tp[1]);ctx.lineTo(tp[0],tp[1]-7);ctx.lineTo(tp[0]+5,tp[1]);ctx.closePath();ctx.fill()}};
+  post(0);
+  // il passaggio (buio) e le ante aperte verso l'interno
+  const g0=st?.22:.16,g1=st?.78:.84;
+  poly([Q(g0,lo+t/2),Q(g1,lo+t/2),Q(g1,lo+t/2,H-4),Q(g0,lo+t/2,H-4)],'#2b2016');
+  for(const [u,dir] of [[g0,1],[g1,-1]]){const a=Q(u,lo+t/2),b2=Q(u+dir*.06,lo+t/2+.26),hh=H-5;
+   ctx.fillStyle=dir>0?'#8a5a30':'#76492a';ctx.strokeStyle=OL;ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b2[0],b2[1]);ctx.lineTo(b2[0],b2[1]-hh);ctx.lineTo(a[0],a[1]-hh);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.strokeStyle='#3a3a40';ctx.lineWidth=1.3;for(const k of [.25,.75]){ctx.beginPath();ctx.moveTo(a[0],a[1]-hh*k);ctx.lineTo(b2[0],b2[1]-hh*k);ctx.stroke()}
+   ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=.5;for(const k of [.33,.66]){const x0=a[0]+(b2[0]-a[0])*k,y0=a[1]+(b2[1]-a[1])*k;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x0,y0-hh);ctx.stroke()}}
+  // architrave sopra la porta
+  if(st){B(g0,lo-.06,g1-g0,t+.12,8,stone,H-4,null,'stone');crenel(ax?g0:lo-.06,ax?lo-.06:g0,ax?g1-g0:t+.12,ax?t+.12:g1-g0,H+4,stone,.09)}
+  else{B(g0-.02,lo,g1-g0+.04,t,5,'#6a4424',H-3,null,'wood');ctx.fillStyle='#e8c860';const c=Q(.5,lo,H+1);ctx.beginPath();ctx.arc(c[0],c[1]-2,2.2,0,7);ctx.fill()}
+  post(st?.78:.84);
+  // liv. 3: cannone sopra la porta, puntato verso l'esterno
+  if(b.lv>=3){const z=H+4;const m0=Q(.5,lo+.08,z+5),m1=Q(.5,lo+t+.3,z+3);
+   B(.42,lo+.02,.16,.2,4,'#6a4424',z,null,'wood');
+   ctx.lineCap='round';ctx.strokeStyle='#15161a';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(m0[0],m0[1]);ctx.lineTo(m1[0],m1[1]);ctx.stroke();
+   ctx.strokeStyle='#8a6a32';ctx.lineWidth=4.6;ctx.beginPath();ctx.moveTo(m0[0],m0[1]);ctx.lineTo(m1[0],m1[1]);ctx.stroke();ctx.lineCap='butt';
+   ctx.fillStyle='#0c0c0e';ctx.beginPath();ctx.arc(m1[0],m1[1],1.8,0,7);ctx.fill()}},
  piattaforma(){},terrapieno(){},
 };
-const SPR_TOP={palazzo:175,torre:115,chiesa:115,caserma:70,mura:60,cannone:70,trincea:40};
+const SPR_TOP={palazzo:175,torre:115,chiesa:115,caserma:70,mura:60,cannone:70,trincea:40,cancello:80};
 const SC=2,sprC=new Map();
 // edificio da PNG: l'immagine è già alla risoluzione x2; (ax,ay) è il centro della base nell'immagine
 function pngSprite(t,pe){const d=BD[t],w=d.w||1,h=d.h||1;const c=P(w/2,h/2);const top=Math.max(SPR_TOP[t]||95,Math.ceil(pe.ay-c[1])+4);
@@ -236,7 +266,7 @@ function pngSprite(t,pe){const d=BD[t],w=d.w||1,h=d.h||1;const c=P(w/2,h/2);cons
 function sprite(key,w,h,top,fn){let s=sprC.get(key);if(s){sprC.delete(key);sprC.set(key,s);return s}const pl0=14,pr=70,pb=18,ww=(w+h)*TW/2+pl0+pr,hh=top+(w+h)*TH/2+pb;
  const c=mk(ww*SC,hh*SC),g=c.getContext('2d');g.scale(SC,SC);g.translate(h*TW/2+pl0,top);g.lineJoin='round';g.lineCap='round';
  const oc=ctx,ol=lights;ctx=g;lights=[];srand=7+key.length*31;try{fn()}catch(e){console.error(e)}s={c,ox:h*TW/2+pl0,oy:top,w:ww,h:hh,l:lights};ctx=oc;lights=ol;sprC.set(key,s);if(sprC.size>700){const k=sprC.keys().next().value;const e=sprC.get(k);sprC.delete(k);if(onEvict)onEvict(e)}return s}
-function wallMask(b){let m=0;const n=(dx,dy)=>{const o=bAt(b.x+dx,b.y+dy);return o&&o.t==='mura'&&!o.dmg&&o!==b};if(n(0,-1))m|=1;if(n(-1,0))m|=2;if(n(1,0))m|=4;if(n(0,1))m|=8;return m}
+function wallMask(b){let m=0;const n=(dx,dy)=>{const o=bAt(b.x+dx,b.y+dy);return o&&(o.t==='mura'||o.t==='cancello')&&!o.dmg&&o!==b};if(n(0,-1))m|=1;if(n(-1,0))m|=2;if(n(1,0))m|=4;if(n(0,1))m|=8;return m}
 /** C'è un'immagine PNG per questo edificio? (allora niente decorazioni animate disegnate a codice sopra) */
 const bHasPng=(t,lv,id)=>!!PNG.bPng(t,lv,id);
 function bSprite(t,lv,v,mask,id){const pe=PNG.bPng(t,lv,id);if(pe)return pngSprite(t,pe);const d=BD[t],lit=LIT&&t!=='mura'&&t!=='campo';const key=`${t}|${lv}|${lit?1:0}|${v}|${mask}|${t==='mura'&&lv>=2&&id%5===0?1:0}`;

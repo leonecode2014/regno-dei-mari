@@ -39,6 +39,6 @@ async function boot() {
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
-  (window as any).__game = { get S() { return E.S; }, raid: () => E.raid, ents: () => E.ents, update: E.update, place: E.place, startUpgrade: E.startUpgrade, complete: E.complete, act: Net.act, land: Land, get mp() { const i = Net.netInfo(); return { MP: i.MP, isHost: i.isHost, UID: i.UID, WID: i.WID, online: i.online }; } };
+  (window as any).__game = { get S() { return E.S; }, raid: () => E.raid, bfs: E.bfs, walkable: (E as any).walkable, setEnemy: (E as any).setEnemy, ents: () => E.ents, update: E.update, place: E.place, startUpgrade: E.startUpgrade, complete: E.complete, act: Net.act, land: Land, get mp() { const i = Net.netInfo(); return { MP: i.MP, isHost: i.isHost, UID: i.UID, WID: i.WID, online: i.online }; } };
 }
 boot();

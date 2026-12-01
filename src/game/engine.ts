@@ -58,7 +58,10 @@ const tile=(x,y)=>inMap(x,y)?S.tiles[y*N+x]:T.W;
 const isLand=(x,y)=>{const t=tile(x,y);return t!==T.W};
 const bById=id=>S.b.find(b=>b.id===id);
 const nById=id=>S.nodes.find(n=>n.id===id);
-function walkable(x,y){if(!inMap(x,y)||S.tiles[y*N+x]===T.W||nodeAt[y*N+x])return false;const o=occ[y*N+x];if(!o)return true;const b=bById(o);return b&&((b.t==='mura'&&b.dmg)||b.t==='trincea')}
+// ENEMY: mentre si calcola il percorso di un invasore il cancello è chiuso
+let ENEMY=false;
+const setEnemy=(v)=>{ENEMY=v};
+function walkable(x,y){if(!inMap(x,y)||S.tiles[y*N+x]===T.W||nodeAt[y*N+x])return false;const o=occ[y*N+x];if(!o)return true;const b=bById(o);return b&&((b.t==='mura'&&b.dmg)||b.t==='trincea'||(b.t==='cancello'&&(b.dmg||!ENEMY)))}
 const pal=()=>S.b.find(b=>b.t==='palazzo');
 const pl=()=>pal().lv;
 function countB(t,doneOnly){return S.b.filter(b=>b.t===t&&(!doneOnly||(b.build<=0||b.up))).length}
@@ -193,10 +196,12 @@ function canPlace(t,x,y){
  if(t==='terrapieno'){if(tile(x,y)!==T.PLANK)return 'Va costruito su una piattaforma di assi';if(occ[y*N+x]||nodeAt[y*N+x])return 'Casella occupata';if(S.b.some(b=>BD[b.t].tile&&b.x===x&&b.y===y))return 'Già in costruzione';return ''}
  for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){const X=x+xx,Y=y+yy;if(!inMap(X,Y)||!isLand(X,Y))return 'Serve terraferma';
   if(tile(X,Y)===T.PLANK&&!d.light)return 'Le assi reggono solo edifici leggeri: usa un terrapieno';
-  if(occ[Y*N+X])return 'Casella occupata';if(nodeAt[Y*N+X])return 'Prima abbatti alberi o rocce';
+  if(occ[Y*N+X]&&!(t==='cancello'&&wallAt(X,Y)))return 'Casella occupata';if(nodeAt[Y*N+X])return 'Prima abbatti alberi o rocce';
   if(S.b.some(b=>BD[b.t].tile&&b.x===X&&b.y===Y))return 'Casella in costruzione'}
  if(d.coast){let c=false;for(let yy=-1;yy<=h;yy++)for(let xx=-1;xx<=w;xx++)if(tile(x+xx,y+yy)===T.W&&inMap(x+xx,y+yy))c=true;if(!c)return 'Va costruito sulla riva'}
  return ''}
+// il cancello si può costruire sopra un pezzo di palizzata: lo sostituisce
+const wallAt=(x,y)=>{const o=occ[y*N+x];const b=o&&bById(o);return b&&b.t==='mura'?b:null};
 function buildLock(t){
  const d=BD[t];if(pl()<d.minTH)return 'Richiede Palazzo liv. '+d.minTH;
  if(countB(t)>=d.max[pl()])return 'Limite raggiunto ('+d.max[pl()]+')';
@@ -205,6 +210,7 @@ function buildLock(t){
 function place(t,x,y){
  const lock=buildLock(t);if(lock){toast(lock,'bad');return false}
  const why=canPlace(t,x,y);if(why){toast(why,'bad');return false}
+ if(t==='cancello'){const w=wallAt(x,y);if(w){S.b=S.b.filter(o=>o!==w);rebuild()}}
  pay(BD[t].cost);const b=addBuilding(t,x,y);b.tot=b.build=BD[t].time;
  if(BD[t].coast)b.wt=waterNeighbor(b);
  repath(true);
@@ -251,7 +257,7 @@ function scheduleRaid(dt){
 function shoreLand(x,y){return !!adj(x,y,(X,Y)=>inMap(X,Y)&&S.tiles[Y*N+X]===T.W)}
 function startRaid(){
  const lv=pl(),rm=raid.mult||1,n=Math.min(28,Math.round((2+lv*2+S.raids*1)*Math.min(1.6,rm)));
- raid.active=true;raid.t=0;raid.lost={};raid.killed=0;raid.destroyed=0;raid.total=S.b.filter(b=>!BD[b.t].tile&&b.t!=='mura'&&!BD[b.t].trench).length;
+ raid.active=true;raid.t=0;raid.lost={};raid.killed=0;raid.destroyed=0;raid.total=S.b.filter(b=>!BD[b.t].tile&&b.t!=='mura'&&b.t!=='cancello'&&!BD[b.t].trench).length;
  const [lx,ly]=raid.boat.land;
  for(let i=0;i<n;i++){const hp=Math.round((40+lv*14+S.raids*4)*Math.sqrt(rm));ents.pir.push({look:raid.look||'pirata',id:S.idc++,x:lx+.5+(Math.random()-.5)*.5,y:ly+.5+(Math.random()-.5)*.5,hp,max:hp,dmg:5+lv*1.5,path:[],tg:0,cd:0,ph:Math.random()*6,rp:Math.random()})}
  toast((raid.rname||'I pirati')+(raid.who&&raid.who!=='pirati'?' è sbarcato':' sono sbarcati')+'! Gli abitanti si rifugiano nel palazzo.','bad');
@@ -263,7 +269,7 @@ function updPirate(p,dt){
  if(m){if(p.cd<=0){p.cd=1;m.hp-=p.dmg;hitFx(m.x,m.y)}return}
  let b=p.tg&&bById(p.tg);
  if(!b||b.dmg){p.tg=0;b=null;p.rp-=dt;if(p.rp>0&&!p.path.length)return;p.rp=.8;
-  const path=bfs(Math.floor(p.x),Math.floor(p.y),adjB(x=>!x.dmg&&!BD[x.t].tile&&!BD[x.t].trench));
+  ENEMY=true;const path=bfs(Math.floor(p.x),Math.floor(p.y),adjB(x=>!x.dmg&&!BD[x.t].tile&&!BD[x.t].trench));ENEMY=false;
   if(!path){p.flee=true;return}p.path=path;const end=path.length?path[path.length-1]:[Math.floor(p.x),Math.floor(p.y)];
   const a=adj(end[0],end[1],(X,Y)=>{const o=bAt(X,Y);return o&&!o.dmg});if(a)p.tg=occ[a[1]*N+a[0]];return}
  if(p.path.length){const tr=trenchAt(p);if(tr)p.hp-=dt*(2.5+2*tr.lv);moveAlong(p,dt,tr?.5:1.5);return}
@@ -273,11 +279,21 @@ function updPirate(p,dt){
 function trenchAt(u){const X=Math.floor(u.x),Y=Math.floor(u.y);if(!inMap(X,Y))return null;const o=occ[Y*N+X];if(!o)return null;const b=bById(o);return b&&b.t==='trincea'&&!(b.build>0&&!b.up)?b:null}
 function destroyB(b,p){
  b.hp=0;b.dmg=true;if(b.build>0&&!b.up)b.build=b.build;releaseWorker(b);
- if(b.t!=='mura'){raid.destroyed++;let txt=[];for(const r of ['legna','pietra','cibo','oro']){const s=Math.floor(S.res[r]*.07);if(s>0){S.res[r]-=s;raid.lost[r]=(raid.lost[r]||0)+s;txt.push('-'+s+RI[r])}}if(txt.length)fx(b.x+.5,b.y+.5,txt.join(' '),'#ff8a6a')}
- if(b.t==='mura')repath(false)
+ if(b.t!=='mura'&&b.t!=='cancello'){raid.destroyed++;let txt=[];for(const r of ['legna','pietra','cibo','oro']){const s=Math.floor(S.res[r]*.07);if(s>0){S.res[r]-=s;raid.lost[r]=(raid.lost[r]||0)+s;txt.push('-'+s+RI[r])}}if(txt.length)fx(b.x+.5,b.y+.5,txt.join(' '),'#ff8a6a')}
+ if(b.t==='mura'||b.t==='cancello')repath(false)
+}
+// difese del cancello: liv. 2 arcieri, liv. 3 cannone (e gli arcieri restano)
+const GATE_ARCH={r:4.8,dmg:9,rate:1.1},GATE_CANN={r:6,dmg:22,rate:3.4,splash:1.2};
+function gateDefend(b,dt){
+ if(b.lv<2||b.dmg||(b.build>0&&!b.up))return;const cx=b.x+.5,cy=b.y+.5;
+ const shoot=(F,ball)=>{let best=null,bd=1e9;for(const p of ents.pir){const dd=Math.hypot(p.x-cx,p.y-cy);if(dd<F.r&&dd<bd){bd=dd;best=p}}if(!best)return false;
+  if(ball)ents.proj.push({x0:cx,y0:cy,z0:34,x1:best.x,y1:best.y,t:0,dur:.8,tg:best.id,dmg:F.dmg,ball:1,splash:F.splash});
+  else ents.proj.push({x0:cx,y0:cy,z0:32,x1:best.x,y1:best.y,t:0,dur:.35,tg:best.id,dmg:F.dmg});return true};
+ b.cd-=dt;if(b.cd<=0&&shoot(GATE_ARCH,false))b.cd=GATE_ARCH.rate;
+ if(b.lv>=3){b.cd2=(b.cd2||0)-dt;if(b.cd2<=0&&shoot(GATE_CANN,true))b.cd2=GATE_CANN.rate}
 }
 function defend(dt){
- for(const b of S.b){const d=BD[b.t];if(!d.def||b.dmg||(b.build>0&&!b.up&&b.t!=='palazzo'))continue;
+ for(const b of S.b){const d=BD[b.t];if(b.t==='cancello'){gateDefend(b,dt);continue}if(!d.def||b.dmg||(b.build>0&&!b.up&&b.t!=='palazzo'))continue;
   b.cd-=dt;if(b.cd>0)continue;const w=d.w||1,cx=b.x+w/2,cy=b.y+(d.h||1)/2,F=d.def;const r=F.r+(b.lv-1)*.4;
   let best=null,bd=1e9;for(const p of ents.pir){const dd=Math.hypot(p.x-cx,p.y-cy);if(dd<r&&dd<bd){bd=dd;best=p}}
   if(best){b.cd=F.rate;const dmg=F.dmg*(1+.45*(b.lv-1));
@@ -325,7 +341,7 @@ function events(){
  const ev=pick(['raccolto','festa','incendio','pellegrini','mercante','tempesta']);
  if(ev==='raccolto'){const g=addRes('cibo',120);toast(`🌾 Raccolto abbondante! +${g} cibo`,'good')}
  if(ev==='festa'){S.festa=120;toast('🎶 Un menestrello è arrivato al villaggio: festa per 2 minuti! (+12 felicità)','good')}
- if(ev==='incendio'){const c=S.b.filter(b=>ok(b)&&b.t!=='palazzo'&&b.t!=='mura'&&b.t!=='trincea');if(c.length){const b=pick(c);b.hp=Math.round(b.hp*.5);toast(`🔥 Un incendio ha danneggiato: ${BD[b.t].n}`,'bad');fx(b.x+.5,b.y+.5,'🔥','#fff')}}
+ if(ev==='incendio'){const c=S.b.filter(b=>ok(b)&&b.t!=='palazzo'&&b.t!=='mura'&&b.t!=='trincea'&&b.t!=='cancello');if(c.length){const b=pick(c);b.hp=Math.round(b.hp*.5);toast(`🔥 Un incendio ha danneggiato: ${BD[b.t].n}`,'bad');fx(b.x+.5,b.y+.5,'🔥','#fff')}}
  if(ev==='pellegrini'){if(S.vil.length<popCap()){spawnVillager();toast('🧳 Un pellegrino ha deciso di restare nel tuo regno!','good')}else{addRes('oro',30);toast('🧳 Dei pellegrini di passaggio lasciano un\'offerta: +30 oro','good')}}
  if(ev==='mercante'){const g=addRes('oro',rnd(20,50));toast(`⛵ Un mercante esotico paga dazio al tuo porto: +${g} oro`,'good')}
  if(ev==='tempesta'){const g=Math.floor(S.res.legna*.08);S.res.legna-=g;toast(`🌧 Una tempesta ha bagnato le cataste: -${g} legna`,'bad')}
@@ -405,6 +421,6 @@ function offline(){
  const txt=Object.keys(g).map(r=>`<b>+${fmt(g[r])}</b> ${RI[r]} ${RN[r]}`).join('<br>');
  setTimeout(()=>announce(`<h2>Bentornato, mio Signore!</h2><p>Sei stato via ${fmtT(away)}. Nel frattempo i tuoi sudditi hanno lavorato:</p><p>${txt||'Le botteghe erano chiuse: nessuna produzione.'}</p><p><small>I cantieri sono andati avanti anche senza di te.</small></p>`),300)}
 addEventListener('visibilitychange',()=>{if(document.hidden&&!MP)save()});addEventListener('pagehide',save);
-export { setSpeed, takeTerrDirty, fx, hitFx, resetEnts, resetRaid, tLvl, terrDirty, QUESTS, S, addBuilding, addRes, adj, adjB, adjNodeType, assignJobs, bAt, bById, bfs, buildLock, busyBuilders, canPay, canPlace, capOf, checkQuest, combat, complete, countB, defend, destroyB, economy, endRaid, ents, events, findNear, fixSand, genMap, goTo, happiness, inMap, isDrop, isLand, jobCount, load, maxHp, maxLv, moveAlong, mult, nById, newGame, nodeAt, occ, offline, ok, pal, pay, pl, place, popCap, prev, queueVillager, raid, rebuild, releaseWorker, removeNode, repath, save, scheduleRaid, shipBack, shore, shoreLand, spawnVillager, speed, speedCost, startRaid, startUpgrade, tile, track, upCost, upTime, updMil, updPirate, updVillager, update, walkable, waterNeighbor };
+export { setEnemy, setSpeed, takeTerrDirty, fx, hitFx, resetEnts, resetRaid, tLvl, terrDirty, QUESTS, S, addBuilding, addRes, adj, adjB, adjNodeType, assignJobs, bAt, bById, bfs, buildLock, busyBuilders, canPay, canPlace, capOf, checkQuest, combat, complete, countB, defend, destroyB, economy, endRaid, ents, events, findNear, fixSand, genMap, goTo, happiness, inMap, isDrop, isLand, jobCount, load, maxHp, maxLv, moveAlong, mult, nById, newGame, nodeAt, occ, offline, ok, pal, pay, pl, place, popCap, prev, queueVillager, raid, rebuild, releaseWorker, removeNode, repath, save, scheduleRaid, shipBack, shore, shoreLand, spawnVillager, speed, speedCost, startRaid, startUpgrade, tile, track, upCost, upTime, updMil, updPirate, updVillager, update, walkable, waterNeighbor };
 export function resetGame(){try{localStorage.removeItem(SAVE_KEY)}catch(e){}resetEnts();resetRaid();newGame();happiness();emit('entered');emit('quest');setTimeout(()=>emit('intro'),100)}
 export function startOffline(){if(!load()){newGame();setTimeout(()=>emit('intro'),200)}happiness();emit('entered');emit('quest')}

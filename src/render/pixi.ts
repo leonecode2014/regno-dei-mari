@@ -151,6 +151,12 @@ const ANIM = {
     else if (b.lv === 2) { const a = P(b.x + .5, b.y + .5, 50); personAt(a[0], a[1] + 3, 'arciere', { tool: 'bow', hair: '#5a3a1a', role: 'arciere', seed: b.id }); flagAt(b.x + .62, b.y + .62, 50, BLUE, b.id) }
   },
   caserma(b) { flagAt(b.x + .5, b.y + .5, 20, BLUE, b.id) },
+  cancello(b) {
+    if (b.lv < 2) return; const m = A.wallMask(b); const ax = (m & 2 || m & 4) ? 1 : (m & 1 || m & 8) ? 0 : 1;
+    // due arcieri sulle torrette
+    for (const u of [.11, .89]) { const a = ax ? P(b.x + u, b.y + .5, 40) : P(b.x + .5, b.y + u, 40); personAt(a[0], a[1], 'arciere', { tool: 'bow', hair: '#5a3a1a', role: 'arciere', seed: b.id * 2 + (u < .5 ? 0 : 1) }) }
+    if (b.lv >= 3) { const since = 3.4 - (b.cd2 || 0); if (since >= 0 && since < .35 && E.raid.active) { const mz = ax ? P(b.x + .5, b.y + .95, 40) : P(b.x + .95, b.y + .5, 40); lightAt(mz[0], mz[1], 24, .9 * (1 - since / .35)) } }
+  },
   cannone(b) {
     const F = BD.cannone.def; const since = F.rate - (b.cd || 0); // secondi dall'ultimo colpo
     if (since >= 0 && since < .35 && E.raid.active) { const m = P(b.x + .3, b.y + .86, (b.lv >= 2 ? 9 : 6) + 12); lightAt(m[0], m[1], 26, .9 * (1 - since / .35)); const sp = pools.obj.get(tx(A.puffTex())); sp.anchor.set(.5); sp.position.set(m[0] - since * 30, m[1] - since * 20); sp.scale.set((5 + since * 30) * 3.2 / (24 * A.SC)); sp.tint = 0xdedad0; sp.alpha = .8 * (1 - since / .35) }
@@ -210,7 +216,7 @@ function drawB(b) {
     for (let k = 0; k < 3; k++) { const p = (time * .5 + k / 3) % 1; const sp = pools.obj.get(tx(A.puffTex())); sp.anchor.set(.5); sp.position.set(s[0] + Math.sin(p * 4 + k) * 5, s[1] - 8 - p * 34); sp.scale.set((4 + p * 7) * 3.2 / (24 * A.SC)); sp.tint = 0x3c3c3c; sp.alpha = (1 - p) * .55 }
     fireAt(s[0], s[1] + 2, 1.2); return
   }
-  const v = b.t === 'casa' ? b.id % 2 : 0, mask = b.t === 'mura' ? A.wallMask(b) : 0;
+  const v = b.t === 'casa' ? b.id % 2 : 0, mask = (b.t === 'mura' || b.t === 'cancello') ? A.wallMask(b) : 0;
   const spr = A.bSprite(b.t, b.lv, v, mask, b.id);
   const building = b.build > 0 && !b.up; const o = S2(b.x, b.y);
   if (building) { const k = 1 - b.build / b.tot; put(pools.obj, spr, o[0], o[1], .3 + k * .55); scaffold(b, w, h) }
